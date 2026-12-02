@@ -1,0 +1,78 @@
+name: lvt-online-exam
+
+services:
+  db:
+    image: mariadb:11.4.14
+    command:
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: lvt-demo-db
+      MARIADB_ROOT_PASSWORD: lvt-demo-root
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  wordpress:
+    image: wordpress:7.1.5-php8.3-apache
+    ports:
+      # Bind every interface so Cursor can detect and forward port 8080.
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: lvt-demo-db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: "0"
+      # $$ keeps Compose from eating PHP variables.
+      WORDPRESS_CONFIG_EXTRA: |
+        if (!empty($$_SERVER['HTTP_HOST'])) {
+          $$scheme = (!empty($$_SERVER['HTTPS']) && $$_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+          if (!empty($$_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+            $$scheme = explode(',', $$_SERVER['HTTP_X_FORWARDED_PROTO'])[0];
+          }
+          $$host = $$_SERVER['HTTP_HOST'];
+          define('WP_HOME', $$scheme . '://' . $$host);
+          define('WP_SITEURL', $$scheme . '://' . $$host);
+        }
+    volumes:
+      - wp_data:/var/www/html
+      - ./plugins/lvt-exam:/var/www/html/wp-content/plugins/lvt-exam
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  wpcli:
+    image: wordpress:cli-2.12.0-php8.3
+    profiles: ["cli"]
+    user: "33:33"
+    # The image entrypoint only forwards arguments after `wp help` succeeds.
+    # Before core is installed that check fails, so call wp directly.
+    entrypoint: ["wp"]
+    environment:
+      HOME: /tmp
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: lvt-demo-db
+      WORDPRESS_DB_NAME: wordpress
+    working_dir: /var/www/html
+    volumes:
+      - wp_data:/var/www/html
+      - ./plugins/lvt-exam:/var/www/html/wp-content/plugins/lvt-exam
+      - ./scripts/seed.php:/seed.php:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  wp_data:
