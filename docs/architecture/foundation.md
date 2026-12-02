@@ -480,7 +480,8 @@ Plugin độc lập theme: enqueue asset có điều kiện `hook`/`screen`.
 | **M5** | Exams (questions, assignments, publish, public slug) | Xong |
 | **M6** | Attempts (start, snapshot, answers, submit, auto-grade) | Xong |
 | **M7** | Grading (essay teacher grade) | Xong |
-| M8+ | Analytics → ImportExport | Sau M7 |
+| **M8** | Analytics (exam stats + question difficulty) | Xong |
+| M9 | ImportExport | Sau M8 |
 
 Sau mỗi giai đoạn code: kiểm tra PHP lint, JS, migration, quyền, responsive (khi có UI), báo cáo file tạo/đổi.
 

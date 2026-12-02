@@ -1170,6 +1170,9 @@
                   '<a class="btn btn-sm btn-outline-secondary me-1" href="admin.php?page=lvt-online-exam-grading&amp;exam_id=' +
                   item.id +
                   '">Chấm</a>' +
+                  '<a class="btn btn-sm btn-outline-info me-1" href="admin.php?page=lvt-online-exam-analytics&amp;exam_id=' +
+                  item.id +
+                  '">TK</a>' +
                   '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
                   (item.status === 'draft'
                     ? '<button type="button" class="btn btn-sm btn-outline-success me-1 loe-publish">Xuất bản</button>'
@@ -1725,6 +1728,176 @@
       });
   }
 
+  function initAnalytics(root) {
+    var examSelect = root.querySelector('#loe-analytics-exam');
+    var alertEl = root.querySelector('#loe-alert');
+    var emptyEl = root.querySelector('#loe-analytics-empty');
+    var bodyEl = root.querySelector('#loe-analytics-body');
+    var kpisEl = root.querySelector('#loe-analytics-kpis');
+    var statusEl = root.querySelector('#loe-analytics-status');
+    var bucketsEl = root.querySelector('#loe-analytics-buckets');
+    var questionsEl = root.querySelector('#loe-analytics-questions');
+    var typeLabels = {
+      multiple: 'TN',
+      multi: 'Nhiều ĐA',
+      true_false: 'Đ/S',
+      fill: 'Điền',
+      essay: 'Tự luận'
+    };
+    var params = new URLSearchParams(window.location.search);
+    var presetExam = params.get('exam_id') || '';
+
+    function kpi(label, value) {
+      return (
+        '<div class="col-6 col-md-4 col-xl-2"><div class="loe-kpi"><div class="loe-kpi-value">' +
+        esc(value == null ? '—' : value) +
+        '</div><div class="loe-kpi-label">' +
+        esc(label) +
+        '</div></div></div>'
+      );
+    }
+
+    function barRows(items, soft) {
+      var max = 1;
+      items.forEach(function (item) {
+        if (item.count > max) max = item.count;
+      });
+      return items
+        .map(function (item) {
+          var pct = Math.round((item.count / max) * 100);
+          return (
+            '<div class="loe-bar-row"><div class="small">' +
+            esc(item.label) +
+            '</div><div class="loe-bar-track"><div class="loe-bar-fill' +
+            (soft ? ' soft' : '') +
+            '" style="width:' +
+            pct +
+            '%"></div></div><div class="small text-end">' +
+            esc(item.count) +
+            '</div></div>'
+          );
+        })
+        .join('');
+    }
+
+    function loadExams() {
+      return api('/exams?per_page=100').then(function (data) {
+        var html = '<option value="">— Chọn đề —</option>';
+        (data.items || []).forEach(function (exam) {
+          html +=
+            '<option value="' +
+            exam.id +
+            '">' +
+            esc(exam.title) +
+            ' (' +
+            esc(exam.status) +
+            ')</option>';
+        });
+        examSelect.innerHTML = html;
+        if (presetExam) examSelect.value = String(presetExam);
+      });
+    }
+
+    function render(data) {
+      var s = data.summary || {};
+      emptyEl.classList.add('d-none');
+      bodyEl.classList.remove('d-none');
+      kpisEl.innerHTML =
+        kpi('Tổng bài', s.attempts_total) +
+        kpi('Đã chấm', s.attempts_graded) +
+        kpi('Chờ TL', s.pending_essays) +
+        kpi('TB %', s.avg_percent != null ? s.avg_percent + '%' : '—') +
+        kpi('Trung vị', s.median_percent != null ? s.median_percent + '%' : '—') +
+        kpi('Đạt', s.pass_rate != null ? s.pass_rate + '%' : '—');
+
+      statusEl.innerHTML = barRows(
+        [
+          { label: 'Đang làm', count: s.attempts_in_progress || 0 },
+          { label: 'Đã nộp', count: s.attempts_submitted || 0 },
+          { label: 'Đã chấm', count: s.attempts_graded || 0 },
+          { label: 'Hết hạn', count: s.attempts_expired || 0 },
+          { label: 'Kết quả tạm', count: s.results_partial || 0 },
+          { label: 'Kết quả cuối', count: s.results_final || 0 }
+        ],
+        true
+      );
+
+      bucketsEl.innerHTML = barRows(
+        (data.score_buckets || []).map(function (b) {
+          return { label: b.label, count: b.count };
+        }),
+        false
+      );
+
+      var questions = data.questions || [];
+      if (!questions.length) {
+        questionsEl.innerHTML =
+          '<tr><td colspan="6" class="text-muted">Chưa có dữ liệu câu hỏi từ bài đã nộp.</td></tr>';
+      } else {
+        questionsEl.innerHTML = questions
+          .map(function (q) {
+            var rate = q.correct_rate != null ? q.correct_rate : 0;
+            return (
+              '<tr><td><div class="fw-semibold small">' +
+              esc(q.stem || '—') +
+              '</div></td><td><span class="badge text-bg-light border">' +
+              esc(typeLabels[q.type] || q.type) +
+              '</span></td><td>' +
+              esc(q.attempts) +
+              '</td><td>' +
+              esc(q.correct) +
+              (q.ungraded ? ' <span class="badge text-bg-warning">' + q.ungraded + ' chờ</span>' : '') +
+              '</td><td><div class="d-flex align-items-center gap-2"><div class="loe-rate-bar flex-grow-1"><div class="loe-rate-fill" style="width:' +
+              rate +
+              '%"></div></div><span class="small">' +
+              (q.correct_rate != null ? esc(q.correct_rate) + '%' : '—') +
+              '</span></div></td><td>' +
+              (q.avg_score != null ? esc(q.avg_score) + '/' + esc(q.score_max) : '—') +
+              '</td></tr>'
+            );
+          })
+          .join('');
+      }
+    }
+
+    function syncUrl(id) {
+      if (!window.history || !window.history.replaceState) return;
+      var url = new URL(window.location.href);
+      if (id) url.searchParams.set('exam_id', id);
+      else url.searchParams.delete('exam_id');
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    function load() {
+      hideAlert(alertEl);
+      var id = examSelect.value;
+      syncUrl(id);
+      if (!id) {
+        emptyEl.classList.remove('d-none');
+        bodyEl.classList.add('d-none');
+        return Promise.resolve();
+      }
+      return api('/exams/' + id + '/analytics')
+        .then(render)
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    root.querySelector('#loe-analytics-filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      load();
+    });
+
+    loadExams()
+      .then(function () {
+        if (examSelect.value) return load();
+      })
+      .catch(function (err) {
+        showAlert(alertEl, err.message, 'danger');
+      });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var root = document.querySelector('.loe-admin[data-loe-page]');
     if (!root) return;
@@ -1735,5 +1908,6 @@
     if (page === 'questions') initQuestions(root);
     if (page === 'exams') initExams(root);
     if (page === 'grading') initGrading(root);
+    if (page === 'analytics') initAnalytics(root);
   });
 })();

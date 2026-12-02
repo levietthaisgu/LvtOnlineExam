@@ -8,6 +8,7 @@ use LVT\OnlineExam\Admin\Controllers\ClassesPageController;
 use LVT\OnlineExam\Admin\Controllers\DashboardPlaceholderController;
 use LVT\OnlineExam\Admin\Controllers\StudentsPageController;
 use LVT\OnlineExam\Admin\Controllers\ExamsPageController;
+use LVT\OnlineExam\Admin\Controllers\AnalyticsPageController;
 use LVT\OnlineExam\Admin\Controllers\GradingPageController;
 use LVT\OnlineExam\Admin\Controllers\QuestionsPageController;
 use LVT\OnlineExam\Admin\Controllers\SubjectsPageController;
@@ -94,6 +95,15 @@ final class Menu implements Registerable
             Capabilities::GRADE_ATTEMPTS,
             'lvt-online-exam-grading',
             array(new GradingPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Thống kê', 'lvt-online-exam'),
+            __('Thống kê', 'lvt-online-exam'),
+            Capabilities::VIEW_ANALYTICS,
+            'lvt-online-exam-analytics',
+            array(new AnalyticsPageController(), 'render')
         );
     }
 }
