@@ -170,6 +170,61 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
 grep -q 'data-loe-page="subjects"' "$tmp/subjects_page.html"
 echo "subjects admin ok"
 
+# Questions bank
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/questions" \
+  -d "{\"stem\":\"2 + 2 = ?\",\"type\":\"multiple\",\"subject_id\":${subject_id},\"topic_id\":${topic_id},\"default_score\":1,\"options\":[{\"label\":\"A\",\"content\":\"3\",\"is_correct\":false},{\"label\":\"B\",\"content\":\"4\",\"is_correct\":true},{\"label\":\"C\",\"content\":\"5\",\"is_correct\":false}]}" \
+  -o "$tmp/question.json"
+question_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/question.json").read_text())
+assert data.get("type") == "multiple", data
+assert len(data.get("options", [])) == 3, data
+assert sum(1 for o in data["options"] if o.get("is_correct")) == 1, data
+assert data.get("subject_id") == ${subject_id}, data
+print(data["id"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/questions" \
+  -d '{"stem":"Trái Đất quay quanh Mặt Trời.","type":"true_false","options":[{"label":"Đúng","content":"Đúng","is_correct":true},{"label":"Sai","content":"Sai","is_correct":false}]}' \
+  -o "$tmp/question_tf.json"
+tf_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/question_tf.json").read_text())
+assert data.get("type") == "true_false", data
+assert len(data.get("options", [])) == 2, data
+print(data["id"])
+PY
+)"
+echo "true_false ok ${tf_id}"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/questions" \
+  -d '{"stem":"Thủ đô Việt Nam là?","type":"fill","settings":{"accepted_answers":["Hà Nội","Ha Noi"]},"options":[]}' \
+  -o "$tmp/question_fill.json"
+fill_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/question_fill.json").read_text())
+assert data.get("type") == "fill", data
+assert data.get("settings", {}).get("accepted_answers") == ["Hà Nội", "Ha Noi"], data
+print(data["id"])
+PY
+)"
+echo "fill ok ${fill_id}"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-questions" -o "$tmp/questions_page.html"
+grep -q 'data-loe-page="questions"' "$tmp/questions_page.html"
+echo "questions admin ok"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/questions/${question_id}" -o "$tmp/question_del.json"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/questions/${tf_id}" -o /dev/null
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/questions/${fill_id}" -o /dev/null
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/students/${student_id}" -o "$tmp/student_del.json"
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
@@ -178,11 +233,10 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/subjects/${subject_id}" -o "$tmp/subject_del.json"
 python3 - <<PY
 import json, pathlib
+assert json.loads(pathlib.Path("$tmp/question_del.json").read_text()).get("deleted") is True
 assert json.loads(pathlib.Path("$tmp/student_del.json").read_text()).get("deleted") is True
 assert json.loads(pathlib.Path("$tmp/class_del.json").read_text()).get("deleted") is True
 assert json.loads(pathlib.Path("$tmp/subject_del.json").read_text()).get("deleted") is True
-# cascading topic delete
-import urllib.request
 print("cleanup ok")
 PY
 

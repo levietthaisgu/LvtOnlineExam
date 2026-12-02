@@ -673,6 +673,367 @@
     });
   }
 
+  function initQuestions(root) {
+    var state = {
+      page: 1,
+      perPage: 20,
+      search: '',
+      type: '',
+      subjectId: '',
+      total: 0,
+      subjects: [],
+      topics: []
+    };
+    var rows = root.querySelector('#loe-question-rows');
+    var meta = root.querySelector('#loe-question-meta');
+    var alertEl = root.querySelector('#loe-alert');
+    var modalEl = root.querySelector('#loe-question-modal');
+    var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
+    var subjectFilter = root.querySelector('#loe-question-subject-filter');
+    var subjectSelect = root.querySelector('#loe-question-subject');
+    var topicSelect = root.querySelector('#loe-question-topic');
+    var optionsList = root.querySelector('#loe-options-list');
+    var optionsPanel = root.querySelector('#loe-options-panel');
+    var fillPanel = root.querySelector('#loe-fill-settings');
+
+    var typeLabels = {
+      multiple: 'Trắc nghiệm 1 đáp án',
+      multi: 'Nhiều đáp án',
+      true_false: 'Đúng / Sai',
+      fill: 'Điền khuyết',
+      essay: 'Tự luận'
+    };
+
+    function subjectName(id) {
+      var found = state.subjects.find(function (s) {
+        return String(s.id) === String(id);
+      });
+      return found ? found.name : id ? '#' + id : '—';
+    }
+
+    function fillSubjects() {
+      var filterHtml = '<option value="">Tất cả môn</option>';
+      var formHtml = '<option value="">— Không —</option>';
+      state.subjects.forEach(function (s) {
+        filterHtml += '<option value="' + s.id + '">' + esc(s.name) + '</option>';
+        formHtml += '<option value="' + s.id + '">' + esc(s.name) + '</option>';
+      });
+      subjectFilter.innerHTML = filterHtml;
+      subjectSelect.innerHTML = formHtml;
+      subjectFilter.value = state.subjectId;
+    }
+
+    function fillTopics(selectedTopicId) {
+      var html = '<option value="">— Không —</option>';
+      state.topics.forEach(function (t) {
+        html += '<option value="' + t.id + '">' + esc(t.name) + '</option>';
+      });
+      topicSelect.innerHTML = html;
+      if (selectedTopicId) topicSelect.value = String(selectedTopicId);
+    }
+
+    function loadSubjects() {
+      return api('/subjects?per_page=100').then(function (data) {
+        state.subjects = data.items || [];
+        fillSubjects();
+      });
+    }
+
+    function loadTopicsForSubject(subjectId, selectedTopicId) {
+      if (!subjectId) {
+        state.topics = [];
+        fillTopics(null);
+        return Promise.resolve();
+      }
+      return api('/subjects/' + subjectId + '/topics').then(function (data) {
+        state.topics = data.items || [];
+        fillTopics(selectedTopicId || null);
+      });
+    }
+
+    function optionInputType() {
+      var type = root.querySelector('#loe-question-type').value;
+      return type === 'multi' ? 'checkbox' : 'radio';
+    }
+
+    function nextOptionLabel() {
+      var n = optionsList.querySelectorAll('.loe-option-row').length;
+      return String.fromCharCode(65 + Math.min(n, 25));
+    }
+
+    function syncOptionUi(forceTrueFalseReset) {
+      var type = root.querySelector('#loe-question-type').value;
+      var needsOptions = type === 'multiple' || type === 'multi' || type === 'true_false';
+      optionsPanel.classList.toggle('d-none', !needsOptions);
+      fillPanel.classList.toggle('d-none', type !== 'fill');
+      root.querySelector('#loe-option-add').classList.toggle('d-none', type === 'true_false');
+      var hint = optionsPanel.querySelector('.form-text');
+      if (hint) {
+        hint.textContent =
+          type === 'multi'
+            ? 'Có thể chọn nhiều đáp án đúng.'
+            : type === 'true_false'
+              ? 'Chọn đúng một trong hai lựa chọn Đúng / Sai.'
+              : 'Đánh dấu đáp án đúng. Trắc nghiệm 1 đáp án chỉ chọn một.';
+      }
+      if (type === 'true_false' && (forceTrueFalseReset || optionsList.children.length !== 2)) {
+        optionsList.innerHTML = '';
+        addOptionRow({ label: 'Đúng', content: 'Đúng', is_correct: true });
+        addOptionRow({ label: 'Sai', content: 'Sai', is_correct: false });
+      }
+      Array.prototype.forEach.call(optionsList.querySelectorAll('input[data-correct]'), function (input) {
+        input.type = optionInputType();
+        input.name = 'loe-correct';
+      });
+    }
+
+    function addOptionRow(opt) {
+      opt = opt || {};
+      var label = opt.label != null && opt.label !== '' ? opt.label : nextOptionLabel();
+      var row = document.createElement('div');
+      row.className = 'input-group mb-2 loe-option-row';
+      row.innerHTML =
+        '<span class="input-group-text">' +
+        '<input type="' +
+        optionInputType() +
+        '" name="loe-correct" data-correct ' +
+        (opt.is_correct ? 'checked' : '') +
+        ' title="Đáp án đúng" />' +
+        '</span>' +
+        '<input type="text" class="form-control" data-label placeholder="Nhãn" value="' +
+        esc(label) +
+        '" style="max-width:5rem" />' +
+        '<input type="text" class="form-control" data-content placeholder="Nội dung lựa chọn" value="' +
+        esc(opt.content || '') +
+        '" required />' +
+        '<button type="button" class="btn btn-outline-danger loe-option-remove">&times;</button>';
+      optionsList.appendChild(row);
+    }
+
+    function collectOptions() {
+      var opts = [];
+      Array.prototype.forEach.call(optionsList.querySelectorAll('.loe-option-row'), function (row) {
+        opts.push({
+          label: row.querySelector('[data-label]').value.trim(),
+          content: row.querySelector('[data-content]').value.trim(),
+          is_correct: !!row.querySelector('[data-correct]').checked
+        });
+      });
+      return opts;
+    }
+
+    function load() {
+      hideAlert(alertEl);
+      var q =
+        '/questions?page=' +
+        state.page +
+        '&per_page=' +
+        state.perPage +
+        '&search=' +
+        encodeURIComponent(state.search) +
+        '&type=' +
+        encodeURIComponent(state.type);
+      if (state.subjectId) q += '&subject_id=' + encodeURIComponent(state.subjectId);
+      return api(q)
+        .then(function (data) {
+          state.total = data.total || 0;
+          if (!data.items || !data.items.length) {
+            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có câu hỏi nào.</td></tr>';
+          } else {
+            rows.innerHTML = data.items
+              .map(function (item) {
+                var stem = item.stem.length > 80 ? item.stem.slice(0, 80) + '…' : item.stem;
+                return (
+                  '<tr data-id="' +
+                  item.id +
+                  '">' +
+                  '<td>' +
+                  esc(stem) +
+                  '</td>' +
+                  '<td><span class="badge text-bg-light border">' +
+                  esc(typeLabels[item.type] || item.type) +
+                  '</span></td>' +
+                  '<td>' +
+                  esc(subjectName(item.subject_id)) +
+                  '</td>' +
+                  '<td>' +
+                  esc(item.default_score) +
+                  '</td>' +
+                  '<td>' +
+                  esc(item.option_count) +
+                  '</td>' +
+                  '<td class="text-end">' +
+                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
+                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  '</td></tr>'
+                );
+              })
+              .join('');
+          }
+          meta.textContent = 'Tổng ' + state.total + ' · trang ' + state.page;
+          root.querySelector('#loe-question-prev').disabled = state.page <= 1;
+          root.querySelector('#loe-question-next').disabled = state.page * state.perPage >= state.total;
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    function openForm(item) {
+      root.querySelector('#loe-question-id').value = item ? item.id : '';
+      root.querySelector('#loe-question-stem').value = item ? item.stem : '';
+      root.querySelector('#loe-question-type').value = item ? item.type : 'multiple';
+      root.querySelector('#loe-question-score').value = item ? item.default_score : 1;
+      root.querySelector('#loe-question-difficulty').value = item && item.difficulty ? item.difficulty : '';
+      root.querySelector('#loe-question-status').value = item ? item.status : 'active';
+      root.querySelector('#loe-question-explanation').value = item && item.explanation ? item.explanation : '';
+      root.querySelector('#loe-question-modal-title').textContent = item ? 'Sửa câu hỏi' : 'Thêm câu hỏi';
+      subjectSelect.value = item && item.subject_id ? String(item.subject_id) : '';
+      var fillAnswers = '';
+      if (item && item.settings && item.settings.accepted_answers) {
+        fillAnswers = (item.settings.accepted_answers || []).join('\n');
+      }
+      root.querySelector('#loe-fill-answers').value = fillAnswers;
+      optionsList.innerHTML = '';
+      return loadTopicsForSubject(subjectSelect.value, item && item.topic_id ? item.topic_id : null).then(function () {
+        if (item && item.options && item.options.length) {
+          item.options.forEach(function (opt) {
+            addOptionRow(opt);
+          });
+        } else if (!item) {
+          addOptionRow({ label: 'A', content: '', is_correct: true });
+          addOptionRow({ label: 'B', content: '', is_correct: false });
+        }
+        syncOptionUi();
+        if (modal) modal.show();
+      });
+    }
+
+    root.querySelector('#loe-question-new').addEventListener('click', function () {
+      openForm(null).catch(function (err) {
+        showAlert(alertEl, err.message, 'danger');
+      });
+    });
+
+    root.querySelector('#loe-question-type').addEventListener('change', function () {
+      syncOptionUi(true);
+    });
+    root.querySelector('#loe-option-add').addEventListener('click', function () {
+      addOptionRow({ content: '', is_correct: false });
+      syncOptionUi(false);
+    });
+    optionsList.addEventListener('click', function (e) {
+      var btn = e.target.closest('.loe-option-remove');
+      if (!btn) return;
+      var row = btn.closest('.loe-option-row');
+      if (row) row.remove();
+    });
+
+    subjectSelect.addEventListener('change', function () {
+      loadTopicsForSubject(subjectSelect.value, null).catch(function (err) {
+        showAlert(alertEl, err.message, 'danger');
+      });
+    });
+
+    root.querySelector('#loe-question-filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.search = root.querySelector('#loe-question-search').value.trim();
+      state.type = root.querySelector('#loe-question-type-filter').value;
+      state.subjectId = subjectFilter.value;
+      state.page = 1;
+      load();
+    });
+
+    root.querySelector('#loe-question-prev').addEventListener('click', function () {
+      if (state.page > 1) {
+        state.page -= 1;
+        load();
+      }
+    });
+    root.querySelector('#loe-question-next').addEventListener('click', function () {
+      state.page += 1;
+      load();
+    });
+
+    rows.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      var tr = btn.closest('tr[data-id]');
+      if (!tr) return;
+      var id = tr.getAttribute('data-id');
+      if (btn.classList.contains('loe-edit')) {
+        api('/questions/' + id)
+          .then(function (item) {
+            return openForm(item);
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-del')) {
+        if (!window.confirm('Xóa câu hỏi #' + id + '?')) return;
+        api('/questions/' + id, { method: 'DELETE' })
+          .then(function () {
+            showAlert(alertEl, 'Đã xóa câu hỏi.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+    });
+
+    root.querySelector('#loe-question-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var id = root.querySelector('#loe-question-id').value;
+      var type = root.querySelector('#loe-question-type').value;
+      var payload = {
+        stem: root.querySelector('#loe-question-stem').value.trim(),
+        type: type,
+        subject_id: subjectSelect.value ? Number(subjectSelect.value) : null,
+        topic_id: topicSelect.value ? Number(topicSelect.value) : null,
+        default_score: Number(root.querySelector('#loe-question-score').value || 1),
+        difficulty: root.querySelector('#loe-question-difficulty').value.trim(),
+        status: root.querySelector('#loe-question-status').value,
+        explanation: root.querySelector('#loe-question-explanation').value.trim()
+      };
+      if (type === 'fill') {
+        payload.settings = {
+          accepted_answers: root
+            .querySelector('#loe-fill-answers')
+            .value.split('\n')
+            .map(function (line) {
+              return line.trim();
+            })
+            .filter(Boolean)
+        };
+        payload.options = [];
+      } else if (type === 'essay') {
+        payload.options = [];
+      } else {
+        payload.options = collectOptions();
+      }
+      var req = id
+        ? api('/questions/' + id, { method: 'PATCH', body: JSON.stringify(payload) })
+        : api('/questions', { method: 'POST', body: JSON.stringify(payload) });
+      req
+        .then(function () {
+          if (modal) modal.hide();
+          showAlert(alertEl, 'Đã lưu câu hỏi.', 'success');
+          load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    loadSubjects()
+      .then(load)
+      .catch(function (err) {
+        showAlert(alertEl, err.message, 'danger');
+      });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var root = document.querySelector('.loe-admin[data-loe-page]');
     if (!root) return;
@@ -680,5 +1041,6 @@
     if (page === 'classes') initClasses(root);
     if (page === 'students') initStudents(root);
     if (page === 'subjects') initSubjects(root);
+    if (page === 'questions') initQuestions(root);
   });
 })();
