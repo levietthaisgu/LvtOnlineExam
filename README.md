@@ -9,12 +9,12 @@ bash scripts/cloud-install.sh
 bash scripts/cloud-start.sh
 ```
 
-Mở [http://127.0.0.1:8080](http://127.0.0.1:8080).
+Trên Cloud Agent: bấm biểu tượng phích cắm (Forwarded Ports), chuyển tiếp cổng `8080`, rồi mở `http://localhost:8080` trên máy bạn hoặc trình duyệt trong Cursor.
 
 | Việc | Giá trị |
 | --- | --- |
-| Trang chủ | http://127.0.0.1:8080 |
-| Quản trị | http://127.0.0.1:8080/wp-admin |
+| Trang chủ | http://localhost:8080 |
+| Quản trị | http://localhost:8080/wp-admin |
 | Tài khoản | `demo` / `demo-lvt-2026` |
 
 Tài khoản và mật khẩu cơ sở dữ liệu trong `compose.yaml` chỉ dùng cho bản demo trên máy này.

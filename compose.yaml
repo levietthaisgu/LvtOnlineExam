@@ -24,16 +24,25 @@ services:
   wordpress:
     image: wordpress:7.1.5-php8.3-apache
     ports:
-      - "127.0.0.1:8080:80"
+      # Bind every interface so Cursor can detect and forward port 8080.
+      - "8080:80"
     environment:
       WORDPRESS_DB_HOST: db:3306
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: lvt-demo-db
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DEBUG: "0"
+      # $$ keeps Compose from eating PHP variables.
       WORDPRESS_CONFIG_EXTRA: |
-        define('WP_HOME', 'http://127.0.0.1:8080');
-        define('WP_SITEURL', 'http://127.0.0.1:8080');
+        if (!empty($$_SERVER['HTTP_HOST'])) {
+          $$scheme = (!empty($$_SERVER['HTTPS']) && $$_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+          if (!empty($$_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+            $$scheme = explode(',', $$_SERVER['HTTP_X_FORWARDED_PROTO'])[0];
+          }
+          $$host = $$_SERVER['HTTP_HOST'];
+          define('WP_HOME', $$scheme . '://' . $$host);
+          define('WP_SITEURL', $$scheme . '://' . $$host);
+        }
     volumes:
       - wp_data:/var/www/html
       - ./theme/lvt-exam:/var/www/html/wp-content/themes/lvt-exam
