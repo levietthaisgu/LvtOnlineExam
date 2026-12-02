@@ -277,6 +277,45 @@ final class Schema
                 KEY created_at (created_at),
                 KEY phone (phone)
             ",
+            TableNames::TEACHER_CONNECTION_REQUESTS => "
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                sender_teacher_id BIGINT UNSIGNED NOT NULL,
+                receiver_teacher_id BIGINT UNSIGNED NOT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'pending',
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                responded_at DATETIME NULL,
+                PRIMARY KEY (id),
+                KEY sender_status (sender_teacher_id, status),
+                KEY receiver_status (receiver_teacher_id, status),
+                UNIQUE KEY direction_pair (sender_teacher_id, receiver_teacher_id)
+            ",
+            TableNames::TEACHER_CONNECTIONS => "
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                teacher_id_1 BIGINT UNSIGNED NOT NULL,
+                teacher_id_2 BIGINT UNSIGNED NOT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'connected',
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY pair (teacher_id_1, teacher_id_2),
+                KEY teacher_id_1 (teacher_id_1),
+                KEY teacher_id_2 (teacher_id_2),
+                KEY status (status)
+            ",
+            TableNames::NOTIFICATIONS => "
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                user_id BIGINT UNSIGNED NOT NULL,
+                type VARCHAR(64) NOT NULL,
+                title VARCHAR(191) NOT NULL,
+                body TEXT NULL,
+                context_json LONGTEXT NULL,
+                is_read TINYINT(1) NOT NULL DEFAULT 0,
+                created_at DATETIME NOT NULL,
+                PRIMARY KEY (id),
+                KEY user_read (user_id, is_read),
+                KEY created_at (created_at)
+            ",
         );
     }
 }

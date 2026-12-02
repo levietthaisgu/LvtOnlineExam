@@ -19,6 +19,9 @@ if (defined('LOE_KEEP_DATA') && LOE_KEEP_DATA) {
 global $wpdb;
 
 $tables = array(
+    'loe_notifications',
+    'loe_teacher_connections',
+    'loe_teacher_connection_requests',
     'loe_registration_leads',
     'loe_import_logs',
     'loe_activity_logs',

@@ -18,8 +18,8 @@ python3 - <<PY
 import json, pathlib
 data=json.loads(pathlib.Path("$tmp/health.json").read_text())
 assert data.get("ok") is True, data
-assert data.get("tables_total") == 17, data
-assert data.get("tables_ok") == 17, data
+assert data.get("tables_total") == 20, data
+assert data.get("tables_ok") == 20, data
 assert data.get("plugin") == "lvt-online-exam", data
 print("health ok", data["db_version"])
 PY
@@ -862,6 +862,148 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-sa-registrations" -o "$tmp/sa_reg_page.html"
 grep -q 'data-loe-page="sa-registrations"' "$tmp/sa_reg_page.html"
 echo "registration admin ok"
+
+# Teacher connections — teachera ↔ teacherb
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" \
+  "$base/wp-json/loe/v1/teacher/connections/discover" -o "$tmp/conn_discover.json"
+teacherb_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/conn_discover.json").read_text())
+items=data.get("items") or []
+# Find teacherb by username
+match=next((i for i in items if i.get("username")=="teacherb"), items[0] if items else None)
+assert match, data
+assert match.get("id") != 2, "should not include self when teachera is id 2 typically"
+assert "email" not in match and "phone" not in match
+print(match["id"])
+PY
+)"
+echo "connections discover ok peer=${teacherb_id}"
+
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/teacher/connection-requests" \
+  -d "{\"receiver_teacher_id\":${teacherb_id}}" -o "$tmp/conn_send.json"
+req_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/conn_send.json").read_text())
+assert data.get("status")=="pending" or data.get("id"), data
+print(data.get("id") or data.get("request",{}).get("id"))
+PY
+)"
+echo "connections send ok ${req_id}"
+
+# Duplicate invite → 409
+http_dup="$(curl -sS -o "$tmp/conn_dup.json" -w '%{http_code}' \
+  -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/teacher/connection-requests" \
+  -d "{\"receiver_teacher_id\":${teacherb_id}}")"
+python3 - <<PY
+assert int("${http_dup}") == 409, ("${http_dup}", open("$tmp/conn_dup.json").read())
+print("connections duplicate blocked ok")
+PY
+
+# Self invite → 400
+http_self="$(curl -sS -o "$tmp/conn_self.json" -w '%{http_code}' \
+  -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/teacher/connection-requests" \
+  -d '{"receiver_teacher_id":2}')"
+python3 - <<PY
+# teachera id may not be 2; if 400/404 either way ok for invalid self when id matches
+code=int("${http_self}")
+assert code in (400,404,409), code
+print("connections self-guard ok", code)
+PY
+
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" \
+  "$base/wp-json/loe/v1/teacher/connection-requests/sent" -o "$tmp/conn_sent.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/conn_sent.json").read_text())
+ids=[i.get("request_id") for i in data.get("items",[])]
+assert int("${req_id}") in ids, data
+print("connections sent list ok")
+PY
+
+# Login teacherb
+curl -fsS -c "$tmp/tb" -b "$tmp/tb" -o /dev/null "$base/wp-login.php"
+curl -sS -c "$tmp/tb" -b "$tmp/tb" -L -o /dev/null \
+  --data-urlencode "log=teacherb" --data-urlencode "pwd=TeacherB-2026" \
+  --data-urlencode "wp-submit=Log In" \
+  --data-urlencode "redirect_to=${base}/wp-admin/admin.php?page=lvt-online-exam" \
+  --data-urlencode "testcookie=1" \
+  -H "Cookie: wordpress_test_cookie=WP Cookie check" \
+  "$base/wp-login.php"
+curl -fsS -c "$tmp/tb" -b "$tmp/tb" "$base/wp-admin/admin.php?page=lvt-online-exam" -o "$tmp/tb_admin.html"
+tb_nonce="$(python3 - <<PY
+import pathlib, re
+html=pathlib.Path("$tmp/tb_admin.html").read_text(errors="replace")
+m=re.search(r'createNonceMiddleware\(\s*"([^"]+)"', html) or re.search(r'"nonce":"([a-zA-Z0-9]+)"', html)
+print(m.group(1) if m else "")
+PY
+)"
+curl -fsS -c "$tmp/tb" -b "$tmp/tb" -H "X-WP-Nonce: ${tb_nonce}" \
+  "$base/wp-json/loe/v1/teacher/connection-requests/received" -o "$tmp/conn_recv.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/conn_recv.json").read_text())
+ids=[i.get("request_id") for i in data.get("items",[])]
+assert int("${req_id}") in ids, data
+print("connections received ok")
+PY
+
+curl -fsS -c "$tmp/tb" -b "$tmp/tb" -H "X-WP-Nonce: ${tb_nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/teacher/connection-requests/${req_id}/accept" -d '{}' -o "$tmp/conn_accept.json"
+conn_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/conn_accept.json").read_text())
+assert data.get("connection_id") or (data.get("request") or {}).get("status")=="accepted", data
+print(data.get("connection_id") or 0)
+PY
+)"
+echo "connections accept ok ${conn_id}"
+
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" \
+  "$base/wp-json/loe/v1/teacher/connections" -o "$tmp/conn_list.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/conn_list.json").read_text())
+ids=[i.get("id") for i in data.get("items",[])]
+assert int("${teacherb_id}") in ids, data
+print("connections list ok")
+PY
+
+# Peer no longer in discover
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" \
+  "$base/wp-json/loe/v1/teacher/connections/discover" -o "$tmp/conn_discover2.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/conn_discover2.json").read_text())
+ids=[i.get("id") for i in data.get("items",[])]
+assert int("${teacherb_id}") not in ids, data
+print("connections discover excludes connected ok")
+PY
+
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/teacher/connections/${conn_id}" -o "$tmp/conn_disc.json"
+python3 - <<PY
+import json, pathlib
+assert json.loads(pathlib.Path("$tmp/conn_disc.json").read_text()).get("disconnected") is True
+print("connections disconnect ok")
+PY
+
+# SA cannot use teacher connections
+http_sa_conn="$(curl -sS -o "$tmp/conn_sa.json" -w '%{http_code}' \
+  -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/teacher/connections/discover")"
+python3 - <<PY
+assert int("${http_sa_conn}") in (401,403), ("${http_sa_conn}", open("$tmp/conn_sa.json").read()[:200])
+print("connections SA forbidden ok", "${http_sa_conn}")
+PY
+
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-connections" -o "$tmp/conn_page.html"
+grep -q 'data-loe-page="connections"' "$tmp/conn_page.html"
+echo "connections admin ok"
 
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/questions/${pub_qid}" -o /dev/null || true

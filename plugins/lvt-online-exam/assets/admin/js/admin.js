@@ -2575,7 +2575,345 @@
     if (page === 'sa-activity') initSaActivity(root);
     if (page === 'sa-settings') initSaSettings(root);
     if (page === 'sa-registrations') initSaRegistrations(root);
+    if (page === 'connections') initConnections(root);
   });
+
+  function initConnections(root) {
+    var alertEl = root.querySelector('#loe-conn-alert');
+    var state = {
+      discover: { page: 1, q: '', total: 0 },
+      connected: { page: 1, q: '', total: 0 },
+      disconnectId: null
+    };
+    var perPage = 12;
+    var disconnectModalEl = root.querySelector('#loe-conn-disconnect-modal');
+    var disconnectModal = disconnectModalEl && window.bootstrap ? new window.bootstrap.Modal(disconnectModalEl) : null;
+
+    function cardHtml(item, actionsHtml) {
+      return (
+        '<article class="loe-conn-card" data-id="' +
+        item.id +
+        '">' +
+        '<img class="loe-conn-avatar" src="' +
+        esc(item.avatar_url || '') +
+        '" alt="" />' +
+        '<h3>' +
+        esc(item.display_name || '') +
+        '</h3>' +
+        '<div class="meta">@' +
+        esc(item.username || '') +
+        ' · ' +
+        esc(item.role_label || 'Giáo viên') +
+        '</div>' +
+        '<div class="loe-conn-actions">' +
+        actionsHtml +
+        '</div></article>'
+      );
+    }
+
+    function emptyHtml(msg) {
+      return '<div class="loe-conn-empty">' + esc(msg) + '</div>';
+    }
+
+    function setMeta(el, page, total) {
+      if (!el) return;
+      var pages = Math.max(1, Math.ceil(total / perPage));
+      el.textContent = total ? 'Trang ' + page + '/' + pages + ' · ' + total + ' mục' : '';
+    }
+
+    function refreshBadge() {
+      return api('/teacher/connections/badge').then(function (data) {
+        root.querySelector('#loe-conn-stat-connected').textContent = data.connected || 0;
+        root.querySelector('#loe-conn-stat-pending').textContent = data.pending_received || 0;
+        var br = root.querySelector('#loe-conn-badge-received');
+        var bs = root.querySelector('#loe-conn-badge-sent');
+        if (br) {
+          br.textContent = data.pending_received || 0;
+          br.classList.toggle('d-none', !(data.pending_received > 0));
+        }
+        if (bs) {
+          bs.textContent = data.pending_sent || 0;
+          bs.classList.toggle('d-none', !(data.pending_sent > 0));
+        }
+        // Menu badge if present
+        var menuBadge = document.querySelector('#adminmenu a[href*="page=lvt-online-exam-connections"] .awaiting-mod');
+        if (!menuBadge && data.pending_received > 0) {
+          var link = document.querySelector('#adminmenu a[href*="page=lvt-online-exam-connections"]');
+          if (link) {
+            var span = document.createElement('span');
+            span.className = 'awaiting-mod update-plugins count-' + data.pending_received;
+            span.innerHTML = '<span class="pending-count" aria-hidden="true">' + data.pending_received + '</span>';
+            link.appendChild(span);
+          }
+        } else if (menuBadge) {
+          if (data.pending_received > 0) {
+            menuBadge.className = 'awaiting-mod update-plugins count-' + data.pending_received;
+            var inner = menuBadge.querySelector('.pending-count');
+            if (inner) inner.textContent = data.pending_received;
+          } else {
+            menuBadge.remove();
+          }
+        }
+      });
+    }
+
+    function loadDiscover() {
+      var grid = root.querySelector('#loe-conn-discover-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      var q = encodeURIComponent(state.discover.q || '');
+      api('/teacher/connections/discover?page=' + state.discover.page + '&per_page=' + perPage + '&search=' + q)
+        .then(function (data) {
+          state.discover.total = data.total || 0;
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Không còn giáo viên phù hợp để kết nối.');
+          } else {
+            grid.innerHTML = items
+              .map(function (item) {
+                return cardHtml(
+                  item,
+                  '<button type="button" class="btn btn-sm btn-primary" data-connect="' + item.id + '">+ Kết bạn</button>'
+                );
+              })
+              .join('');
+          }
+          setMeta(root.querySelector('#loe-conn-discover-meta'), state.discover.page, state.discover.total);
+          root.querySelector('#loe-conn-discover-prev').disabled = state.discover.page <= 1;
+          root.querySelector('#loe-conn-discover-next').disabled =
+            state.discover.page * perPage >= state.discover.total;
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    function loadConnected() {
+      var grid = root.querySelector('#loe-conn-connected-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      var q = encodeURIComponent(state.connected.q || '');
+      api('/teacher/connections?page=' + state.connected.page + '&per_page=' + perPage + '&search=' + q)
+        .then(function (data) {
+          state.connected.total = data.total || 0;
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Chưa có giáo viên nào trong danh sách kết nối.');
+          } else {
+            grid.innerHTML = items
+              .map(function (item) {
+                return cardHtml(
+                  item,
+                  '<button type="button" class="btn btn-sm btn-outline-danger" data-disconnect="' +
+                    item.connection_id +
+                    '">Hủy kết nối</button>'
+                );
+              })
+              .join('');
+          }
+          setMeta(root.querySelector('#loe-conn-connected-meta'), state.connected.page, state.connected.total);
+          root.querySelector('#loe-conn-connected-prev').disabled = state.connected.page <= 1;
+          root.querySelector('#loe-conn-connected-next').disabled =
+            state.connected.page * perPage >= state.connected.total;
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    function loadReceived() {
+      var grid = root.querySelector('#loe-conn-received-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      api('/teacher/connection-requests/received?per_page=48')
+        .then(function (data) {
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Không có lời mời nào đang chờ.');
+            return;
+          }
+          grid.innerHTML = items
+            .map(function (item) {
+              return cardHtml(
+                item,
+                '<button type="button" class="btn btn-sm btn-success" data-accept="' +
+                  item.request_id +
+                  '">Chấp nhận</button>' +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary" data-reject="' +
+                  item.request_id +
+                  '">Từ chối</button>'
+              );
+            })
+            .join('');
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+        });
+    }
+
+    function loadSent() {
+      var grid = root.querySelector('#loe-conn-sent-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      api('/teacher/connection-requests/sent?per_page=48')
+        .then(function (data) {
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Bạn chưa gửi lời mời nào đang chờ.');
+            return;
+          }
+          grid.innerHTML = items
+            .map(function (item) {
+              return cardHtml(
+                item,
+                '<span class="badge text-bg-warning align-self-center">Đang chờ</span>' +
+                  '<button type="button" class="btn btn-sm btn-outline-danger" data-cancel="' +
+                  item.request_id +
+                  '">Hủy yêu cầu</button>'
+              );
+            })
+            .join('');
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+        });
+    }
+
+    function reloadAll() {
+      refreshBadge();
+      loadDiscover();
+      loadConnected();
+      loadReceived();
+      loadSent();
+    }
+
+    root.querySelector('#loe-conn-discover-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.discover.q = root.querySelector('#loe-conn-discover-q').value.trim();
+      state.discover.page = 1;
+      loadDiscover();
+    });
+    root.querySelector('#loe-conn-connected-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.connected.q = root.querySelector('#loe-conn-connected-q').value.trim();
+      state.connected.page = 1;
+      loadConnected();
+    });
+    root.querySelector('#loe-conn-discover-prev').addEventListener('click', function () {
+      if (state.discover.page > 1) {
+        state.discover.page -= 1;
+        loadDiscover();
+      }
+    });
+    root.querySelector('#loe-conn-discover-next').addEventListener('click', function () {
+      if (state.discover.page * perPage < state.discover.total) {
+        state.discover.page += 1;
+        loadDiscover();
+      }
+    });
+    root.querySelector('#loe-conn-connected-prev').addEventListener('click', function () {
+      if (state.connected.page > 1) {
+        state.connected.page -= 1;
+        loadConnected();
+      }
+    });
+    root.querySelector('#loe-conn-connected-next').addEventListener('click', function () {
+      if (state.connected.page * perPage < state.connected.total) {
+        state.connected.page += 1;
+        loadConnected();
+      }
+    });
+
+    root.addEventListener('click', function (e) {
+      var connect = e.target.closest('[data-connect]');
+      var cancel = e.target.closest('[data-cancel]');
+      var accept = e.target.closest('[data-accept]');
+      var reject = e.target.closest('[data-reject]');
+      var disconnect = e.target.closest('[data-disconnect]');
+      if (connect) {
+        var btn = connect;
+        btn.disabled = true;
+        api('/teacher/connection-requests', {
+          method: 'POST',
+          body: JSON.stringify({ receiver_teacher_id: parseInt(btn.getAttribute('data-connect'), 10) })
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã gửi lời mời kết bạn.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (cancel) {
+        if (!window.confirm('Hủy lời mời đã gửi?')) return;
+        api('/teacher/connection-requests/' + cancel.getAttribute('data-cancel'), { method: 'DELETE' })
+          .then(function () {
+            showAlert(alertEl, 'Đã hủy lời mời.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (accept) {
+        api('/teacher/connection-requests/' + accept.getAttribute('data-accept') + '/accept', {
+          method: 'POST',
+          body: JSON.stringify({})
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã chấp nhận kết nối.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (reject) {
+        api('/teacher/connection-requests/' + reject.getAttribute('data-reject') + '/reject', {
+          method: 'POST',
+          body: JSON.stringify({})
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã từ chối lời mời.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (disconnect) {
+        state.disconnectId = parseInt(disconnect.getAttribute('data-disconnect'), 10);
+        if (disconnectModal) disconnectModal.show();
+      }
+    });
+
+    root.querySelector('#loe-conn-disconnect-confirm').addEventListener('click', function () {
+      if (!state.disconnectId) return;
+      api('/teacher/connections/' + state.disconnectId, { method: 'DELETE' })
+        .then(function () {
+          if (disconnectModal) disconnectModal.hide();
+          state.disconnectId = null;
+          showAlert(alertEl, 'Đã hủy kết nối.', 'success');
+          reloadAll();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    root.querySelectorAll('#loe-conn-tabs [data-tab]').forEach(function (btn) {
+      btn.addEventListener('shown.bs.tab', function () {
+        var tab = btn.getAttribute('data-tab');
+        if (tab === 'discover') loadDiscover();
+        if (tab === 'connected') loadConnected();
+        if (tab === 'received') loadReceived();
+        if (tab === 'sent') loadSent();
+        refreshBadge();
+      });
+    });
+
+    reloadAll();
+  }
 
   function initSaRegistrations(root) {
     var rows = root.querySelector('#loe-reg-rows');

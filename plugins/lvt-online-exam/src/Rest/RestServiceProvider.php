@@ -6,6 +6,7 @@ namespace LVT\OnlineExam\Rest;
 
 use LVT\OnlineExam\Core\Registerable;
 use LVT\OnlineExam\Rest\Controllers\ClassesController;
+use LVT\OnlineExam\Rest\Controllers\ConnectionsController;
 use LVT\OnlineExam\Rest\Controllers\HealthController;
 use LVT\OnlineExam\Rest\Controllers\MeController;
 use LVT\OnlineExam\Rest\Controllers\StudentsController;
@@ -45,5 +46,6 @@ final class RestServiceProvider implements Registerable
         (new LibraryController())->register();
         (new SuperAdminController())->register();
         (new LandingController())->register();
+        (new ConnectionsController())->register();
     }
 }

@@ -124,3 +124,121 @@ body.modal-open .modal-backdrop {
   font-size: 0.85rem;
   white-space: pre-wrap;
 }
+
+.loe-admin .loe-conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.loe-admin .loe-conn-card {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.85rem;
+  padding: 1.15rem 1rem 1rem;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.loe-admin .loe-conn-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.loe-admin .loe-conn-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  object-fit: cover;
+  margin: 0 auto 0.75rem;
+  display: block;
+  background: #e9ecef;
+}
+
+.loe-admin .loe-conn-card h3 {
+  font-size: 1rem;
+  margin: 0 0 0.2rem;
+}
+
+.loe-admin .loe-conn-card .meta {
+  color: #6c757d;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.loe-admin .loe-conn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.loe-admin .loe-conn-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #6c757d;
+  padding: 2rem 1rem;
+  border: 1px dashed #dee2e6;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.loe-admin .loe-conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.loe-admin .loe-conn-card {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.85rem;
+  padding: 1.15rem 1rem 1rem;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.loe-admin .loe-conn-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.loe-admin .loe-conn-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  object-fit: cover;
+  margin: 0 auto 0.75rem;
+  display: block;
+  background: #e9ecef;
+}
+
+.loe-admin .loe-conn-card h3 {
+  font-size: 1rem;
+  margin: 0 0 0.2rem;
+}
+
+.loe-admin .loe-conn-card .meta {
+  color: #6c757d;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.loe-admin .loe-conn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.loe-admin .loe-conn-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #6c757d;
+  padding: 2rem 1rem;
+  border: 1px dashed #dee2e6;
+  border-radius: 0.75rem;
+  background: #fff;
+}

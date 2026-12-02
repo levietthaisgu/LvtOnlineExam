@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LVT\OnlineExam\Admin;
 
 use LVT\OnlineExam\Admin\Controllers\ClassesPageController;
+use LVT\OnlineExam\Admin\Controllers\ConnectionsPageController;
 use LVT\OnlineExam\Admin\Controllers\DashboardPlaceholderController;
 use LVT\OnlineExam\Admin\Controllers\StudentsPageController;
 use LVT\OnlineExam\Admin\Controllers\ExamsPageController;
@@ -225,6 +226,15 @@ final class Menu implements Registerable
             Capabilities::VIEW_PUBLIC_LIBRARY,
             'lvt-online-exam-library',
             array(new LibraryPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Kết nối giáo viên', 'lvt-online-exam'),
+            __('Kết nối giáo viên', 'lvt-online-exam'),
+            Capabilities::ACCESS_DASHBOARD,
+            'lvt-online-exam-connections',
+            array(new ConnectionsPageController(), 'render')
         );
     }
 }
