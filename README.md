@@ -2,7 +2,7 @@
 
 Plugin WordPress **`lvt-online-exam`** — … → Landing Page CMS → **Teacher Connections**.
 
-Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md)
+Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md) · Quy tắc agent: [`AGENTS.md`](AGENTS.md) · Lưới danh sách: [`docs/ui/list-grid-conventions.md`](docs/ui/list-grid-conventions.md)
 
 ## Quyết định đã chốt
 

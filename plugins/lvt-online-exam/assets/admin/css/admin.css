@@ -194,3 +194,112 @@ body.modal-open .modal-backdrop {
   color: inherit;
   opacity: 0.75;
 }
+
+/* List grid conventions — see docs/ui/list-grid-conventions.md */
+.loe-admin .loe-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.loe-admin .loe-list-toolbar--bottom {
+  margin-top: 0.75rem;
+}
+
+.loe-admin .loe-grid-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.loe-admin .loe-grid {
+  width: 100%;
+  min-width: 720px;
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.loe-admin .loe-grid thead th {
+  background: #e8eef5;
+  color: #0b1f33;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid #cfd8e3;
+  white-space: nowrap;
+  vertical-align: middle;
+  padding: 0.7rem 0.85rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.loe-admin .loe-grid tbody td {
+  white-space: nowrap;
+  vertical-align: middle;
+  padding: 0.65rem 0.85rem;
+  border-color: #edf1f5;
+}
+
+.loe-admin .loe-grid tbody tr:nth-child(odd) > * {
+  background-color: #fff;
+  --bs-table-bg-type: #fff;
+}
+
+.loe-admin .loe-grid tbody tr:nth-child(even) > * {
+  background-color: #f5f8fb;
+  --bs-table-bg-type: #f5f8fb;
+}
+
+.loe-admin .loe-grid tbody tr:hover > * {
+  background-color: #eef5ff;
+  --bs-table-bg-type: #eef5ff;
+}
+
+.loe-admin .loe-grid .loe-grid-stt {
+  width: 3.25rem;
+  text-align: center;
+}
+
+.loe-admin .loe-grid .loe-grid-actions {
+  min-width: 11rem;
+}
+
+.loe-admin .loe-grid .loe-grid-clip {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loe-admin .loe-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.loe-admin .loe-sortable::after {
+  content: " ↕";
+  opacity: 0.35;
+  font-size: 0.75em;
+}
+
+.loe-admin .loe-sortable.is-asc::after {
+  content: " ↑";
+  opacity: 0.8;
+}
+
+.loe-admin .loe-sortable.is-desc::after {
+  content: " ↓";
+  opacity: 0.8;
+}
+
+.loe-admin .loe-grid .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 782px) {
+  .loe-admin .loe-grid {
+    min-width: 640px;
+  }
+}

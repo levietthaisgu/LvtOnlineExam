@@ -80,13 +80,109 @@
     return d.innerHTML;
   }
 
+  function loeStt(page, perPage, index) {
+    return (Math.max(1, page) - 1) * Math.max(1, perPage) + index + 1;
+  }
+
+  function loeActionBtns(opts) {
+    opts = opts || {};
+    var html = '';
+    if (opts.copy !== false) {
+      html += '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-copy">Copy</button>';
+    }
+    if (opts.edit !== false) {
+      html += '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>';
+    }
+    if (opts.del !== false) {
+      html += '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>';
+    }
+    return html;
+  }
+
+  function loeInitSortable(table) {
+    if (!table || table.getAttribute('data-loe-sort-bound')) return;
+    table.setAttribute('data-loe-sort-bound', '1');
+    var thead = table.querySelector('thead');
+    if (!thead) return;
+    thead.addEventListener('click', function (e) {
+      var th = e.target.closest('th.loe-sortable');
+      if (!th || !table.contains(th)) return;
+      var key = th.getAttribute('data-sort') || '';
+      if (!key) return;
+      var tbody = table.querySelector('tbody');
+      if (!tbody) return;
+      var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-id]'));
+      if (!rows.length) return;
+      var asc = !th.classList.contains('is-asc');
+      thead.querySelectorAll('.loe-sortable').forEach(function (el) {
+        el.classList.remove('is-asc', 'is-desc');
+      });
+      th.classList.add(asc ? 'is-asc' : 'is-desc');
+      var idx = Array.prototype.indexOf.call(th.parentNode.children, th);
+      rows.sort(function (a, b) {
+        var av = (a.children[idx] && (a.children[idx].getAttribute('data-sort-value') || a.children[idx].textContent)) || '';
+        var bv = (b.children[idx] && (b.children[idx].getAttribute('data-sort-value') || b.children[idx].textContent)) || '';
+        av = String(av).trim().toLowerCase();
+        bv = String(bv).trim().toLowerCase();
+        var an = parseFloat(av.replace(/,/g, ''));
+        var bn = parseFloat(bv.replace(/,/g, ''));
+        var cmp;
+        if (!isNaN(an) && !isNaN(bn) && /^-?\d/.test(av) && /^-?\d/.test(bv)) {
+          cmp = an - bn;
+        } else {
+          cmp = av.localeCompare(bv, 'vi', { numeric: true, sensitivity: 'base' });
+        }
+        return asc ? cmp : -cmp;
+      });
+      rows.forEach(function (row) {
+        tbody.appendChild(row);
+      });
+      // Refresh STT after sort within page
+      var sttIdx = 0;
+      Array.prototype.forEach.call(tbody.querySelectorAll('tr[data-id]'), function (row) {
+        var cell = row.querySelector('td.loe-grid-stt');
+        if (cell) {
+          var base = parseInt(table.getAttribute('data-loe-stt-base') || '1', 10) || 1;
+          cell.textContent = String(base + sttIdx);
+          sttIdx += 1;
+        }
+      });
+    });
+  }
+
+  function loeMirrorToolbar(root) {
+    if (!root) return;
+    var top = root.querySelector('.loe-list-toolbar--top');
+    var bottom = root.querySelector('.loe-list-toolbar--bottom');
+    if (!top || !bottom) return;
+    bottom.innerHTML = top.innerHTML;
+    Array.prototype.forEach.call(bottom.querySelectorAll('[id]'), function (el) {
+      el.removeAttribute('id');
+    });
+    bottom.querySelectorAll('button, a.btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        var label = (btn.textContent || '').trim();
+        var match = Array.prototype.find.call(top.querySelectorAll('button, a.btn'), function (t) {
+          return (t.textContent || '').trim() === label;
+        });
+        if (match) {
+          e.preventDefault();
+          match.click();
+        }
+      });
+    });
+  }
+
   function initClasses(root) {
     var state = { page: 1, perPage: 20, search: '', status: '', total: 0 };
     var rows = root.querySelector('#loe-class-rows');
+    var table = root.querySelector('#loe-class-table');
     var meta = root.querySelector('#loe-class-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-class-modal');
     var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
 
     function load() {
       hideAlert(alertEl);
@@ -102,33 +198,47 @@
       api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có lớp nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có lớp nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
+                var statusLabel = item.status === 'archived' ? 'Đã lưu trữ' : 'Đang hoạt động';
                 return (
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.name) +
+                  '">' +
                   esc(item.name) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.code || '') +
+                  '">' +
                   esc(item.code || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.academic_year || '') +
+                  '">' +
                   esc(item.academic_year || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.student_count) +
+                  '">' +
                   esc(item.student_count) +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(item.status === 'archived' ? 'Đã lưu trữ' : 'Đang hoạt động') +
+                  '<td data-sort-value="' +
+                  esc(statusLabel) +
+                  '"><span class="badge text-bg-light border">' +
+                  esc(statusLabel) +
                   '</span></td>' +
                   '<td class="text-end">' +
-                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  loeActionBtns() +
                   '</td></tr>'
                 );
               })
@@ -187,6 +297,25 @@
           showAlert(alertEl, err.message, 'danger');
         });
       }
+      if (btn.classList.contains('loe-copy')) {
+        api('/classes/' + id)
+          .then(function (item) {
+            var payload = {
+              name: (item.name || 'Lớp') + ' (copy)',
+              code: item.code ? String(item.code) + '-copy' : '',
+              academic_year: item.academic_year || '',
+              status: item.status || 'active'
+            };
+            return api('/classes', { method: 'POST', body: JSON.stringify(payload) });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy lớp.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
       if (btn.classList.contains('loe-del')) {
         if (!window.confirm('Xóa lớp #' + id + '?')) return;
         api('/classes/' + id, { method: 'DELETE' })
@@ -229,12 +358,15 @@
   function initStudents(root) {
     var state = { page: 1, perPage: 20, search: '', classId: '', total: 0, classes: [] };
     var rows = root.querySelector('#loe-student-rows');
+    var table = root.querySelector('#loe-student-table');
     var meta = root.querySelector('#loe-student-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-student-modal');
     var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
     var filterSelect = root.querySelector('#loe-student-class-filter');
     var formSelect = root.querySelector('#loe-student-class');
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
 
     function className(id) {
       var found = state.classes.find(function (c) {
@@ -275,11 +407,12 @@
       api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có học sinh nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có học sinh nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
                 var classesLabel = (item.class_ids || [])
                   .map(function (cid) {
                     return esc(className(cid));
@@ -289,24 +422,36 @@
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.full_name) +
+                  '">' +
                   esc(item.full_name) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.student_code || '') +
+                  '">' +
                   esc(item.student_code || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.email || '') +
+                  '">' +
                   esc(item.email || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.phone || '') +
+                  '">' +
                   esc(item.phone || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(classesLabel || '') +
+                  '">' +
                   (classesLabel || '—') +
                   '</td>' +
                   '<td class="text-end">' +
-                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  loeActionBtns() +
                   '</td></tr>'
                 );
               })
@@ -369,6 +514,34 @@
         api('/students/' + id).then(openForm).catch(function (err) {
           showAlert(alertEl, err.message, 'danger');
         });
+      }
+      if (btn.classList.contains('loe-copy')) {
+        api('/students/' + id)
+          .then(function (item) {
+            var payload = {
+              full_name: (item.full_name || 'Học sinh') + ' (copy)',
+              student_code: item.student_code ? String(item.student_code) + '-copy' : '',
+              email: item.email || '',
+              phone: item.phone || ''
+            };
+            return api('/students', { method: 'POST', body: JSON.stringify(payload) }).then(function (created) {
+              var classId = item.class_ids && item.class_ids[0] ? item.class_ids[0] : null;
+              if (!classId || !created || !created.id) return created;
+              return api('/classes/' + classId + '/students', {
+                method: 'POST',
+                body: JSON.stringify({ student_id: Number(created.id) })
+              }).then(function () {
+                return created;
+              });
+            });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy học sinh.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
       }
       if (btn.classList.contains('loe-del')) {
         if (!window.confirm('Xóa học sinh #' + id + '?')) return;
@@ -717,6 +890,7 @@
       topics: []
     };
     var rows = root.querySelector('#loe-question-rows');
+    var table = root.querySelector('#loe-question-table');
     var meta = root.querySelector('#loe-question-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-question-modal');
@@ -727,6 +901,8 @@
     var optionsList = root.querySelector('#loe-options-list');
     var optionsPanel = root.querySelector('#loe-options-panel');
     var fillPanel = root.querySelector('#loe-fill-settings');
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
 
     var typeLabels = {
       multiple: 'Trắc nghiệm 1 đáp án',
@@ -869,29 +1045,45 @@
       return api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có câu hỏi nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có câu hỏi nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
                 var stem = item.stem.length > 80 ? item.stem.slice(0, 80) + '…' : item.stem;
+                var typeLabel = typeLabels[item.type] || item.type;
+                var subj = subjectName(item.subject_id);
                 return (
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.stem) +
+                  '">' +
                   esc(stem) +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(typeLabels[item.type] || item.type) +
+                  '<td data-sort-value="' +
+                  esc(typeLabel) +
+                  '"><span class="badge text-bg-light border">' +
+                  esc(typeLabel) +
                   '</span></td>' +
-                  '<td>' +
-                  esc(subjectName(item.subject_id)) +
+                  '<td data-sort-value="' +
+                  esc(subj) +
+                  '">' +
+                  esc(subj) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.default_score) +
+                  '">' +
                   esc(item.default_score) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.option_count) +
+                  '">' +
                   esc(item.option_count) +
                   '</td>' +
                   '<td class="text-end text-nowrap">' +
@@ -904,8 +1096,7 @@
                   '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-share">' +
                   (item.visibility === 'public' ? 'Riêng tư' : 'Công khai') +
                   '</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  loeActionBtns() +
                   '</td></tr>'
                 );
               })
@@ -1011,6 +1202,37 @@
             showAlert(alertEl, err.message, 'danger');
           });
       }
+      if (btn.classList.contains('loe-copy')) {
+        api('/questions/' + id)
+          .then(function (item) {
+            var payload = {
+              stem: (item.stem || 'Câu hỏi') + ' (copy)',
+              type: item.type,
+              subject_id: item.subject_id || null,
+              topic_id: item.topic_id || null,
+              default_score: item.default_score,
+              difficulty: item.difficulty || '',
+              status: item.status || 'active',
+              explanation: item.explanation || '',
+              settings: item.settings || {},
+              options: (item.options || []).map(function (opt) {
+                return {
+                  label: opt.label || '',
+                  content: opt.content || '',
+                  is_correct: !!opt.is_correct
+                };
+              })
+            };
+            return api('/questions', { method: 'POST', body: JSON.stringify(payload) });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy câu hỏi.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
       if (btn.classList.contains('loe-share')) {
         var makePublic = btn.textContent.indexOf('Công khai') !== -1;
         if (!window.confirm(makePublic ? 'Đưa câu hỏi lên thư viện công khai?' : 'Chuyển về riêng tư?')) return;
@@ -1103,6 +1325,9 @@
       selectedIds: []
     };
     var rows = root.querySelector('#loe-exam-rows');
+    var table = root.querySelector('#loe-exam-table');
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
     var meta = root.querySelector('#loe-exam-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-exam-modal');
@@ -1196,31 +1421,46 @@
       return api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có đề thi nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có đề thi nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
+                var statusLabel = statusLabels[item.status] || item.status;
                 return (
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.title) +
+                  '">' +
                   esc(item.title) +
                   '</td>' +
-                  '<td><code>' +
+                  '<td data-sort-value="' +
+                  esc(item.public_slug) +
+                  '"><code>' +
                   esc(item.public_slug) +
                   '</code><div class="small"><a href="' +
                   esc((window.loeAdmin && loeAdmin.siteUrl ? loeAdmin.siteUrl.replace(/\/$/, '') : '') + '/loe/exam/' + item.public_slug) +
                   '" target="_blank" rel="noopener">Link HS</a></div></td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.question_count) +
+                  '">' +
                   esc(item.question_count) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.total_score) +
+                  '">' +
                   esc(item.total_score) +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(statusLabels[item.status] || item.status) +
+                  '<td data-sort-value="' +
+                  esc(statusLabel) +
+                  '"><span class="badge text-bg-light border">' +
+                  esc(statusLabel) +
                   '</span></td>' +
                   '<td class="text-end text-nowrap">' +
                   '<a class="btn btn-sm btn-outline-secondary me-1" href="admin.php?page=lvt-online-exam-grading&amp;exam_id=' +
@@ -1229,6 +1469,7 @@
                   '<a class="btn btn-sm btn-outline-info me-1" href="admin.php?page=lvt-online-exam-analytics&amp;exam_id=' +
                   item.id +
                   '">TK</a>' +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-copy">Copy</button>' +
                   '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
                   (item.status === 'draft'
                     ? '<button type="button" class="btn btn-sm btn-outline-success me-1 loe-publish">Xuất bản</button>'
@@ -1321,6 +1562,43 @@
       if (btn.classList.contains('loe-edit')) {
         api('/exams/' + id)
           .then(openForm)
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-copy')) {
+        api('/exams/' + id)
+          .then(function (item) {
+            var payload = {
+              title: (item.title || 'Đề thi') + ' (copy)',
+              description: item.description || '',
+              subject_id: item.subject_id || null,
+              duration_minutes: item.duration_minutes || null,
+              pass_score: item.pass_score,
+              shuffle_questions: !!item.shuffle_questions,
+              shuffle_options: !!item.shuffle_options,
+              question_ids: (item.questions || []).map(function (q) {
+                return q.question_id;
+              })
+            };
+            var classId =
+              item.assignments && item.assignments.length && item.assignments[0].class_id
+                ? item.assignments[0].class_id
+                : null;
+            return api('/exams', { method: 'POST', body: JSON.stringify(payload) }).then(function (exam) {
+              if (!classId || !exam || !exam.id) return exam;
+              return api('/exams/' + exam.id + '/assignments', {
+                method: 'POST',
+                body: JSON.stringify({ class_id: Number(classId) })
+              }).then(function () {
+                return exam;
+              });
+            });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy đề thi.', 'success');
+            load();
+          })
           .catch(function (err) {
             showAlert(alertEl, err.message, 'danger');
           });
