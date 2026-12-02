@@ -32,7 +32,7 @@ final class LandingDefaults
                 'primary_color' => '#0B6BCB',
                 'secondary_color' => '#0A4F8A',
                 'font_family' => 'Manrope',
-                'container_width' => '1120px',
+                'container_width' => '1280px',
                 'header_bg' => '#ffffff',
                 'footer_bg' => '#0B1F33',
                 'login_url' => $login,

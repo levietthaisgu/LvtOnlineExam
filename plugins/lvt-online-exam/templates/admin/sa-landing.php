@@ -93,8 +93,15 @@ if (!defined('ABSPATH')) {
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label"><?php echo esc_html__('Container width', 'lvt-online-exam'); ?></label>
-                    <input type="text" class="form-control" name="container_width" placeholder="1120px" />
+                    <label class="form-label"><?php echo esc_html__('Chiều rộng màn hình', 'lvt-online-exam'); ?></label>
+                    <select class="form-select" name="container_width">
+                        <option value="960px"><?php echo esc_html__('960px — Gọn', 'lvt-online-exam'); ?></option>
+                        <option value="1120px"><?php echo esc_html__('1120px — Vừa', 'lvt-online-exam'); ?></option>
+                        <option value="1280px"><?php echo esc_html__('1280px — Rộng', 'lvt-online-exam'); ?></option>
+                        <option value="1440px"><?php echo esc_html__('1440px — Rất rộng', 'lvt-online-exam'); ?></option>
+                        <option value="100%"><?php echo esc_html__('100% — Full màn hình', 'lvt-online-exam'); ?></option>
+                    </select>
+                    <div class="form-text"><?php echo esc_html__('Độ rộng tối đa vùng nội dung trang chủ.', 'lvt-online-exam'); ?></div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label"><?php echo esc_html__('Header BG', 'lvt-online-exam'); ?></label>

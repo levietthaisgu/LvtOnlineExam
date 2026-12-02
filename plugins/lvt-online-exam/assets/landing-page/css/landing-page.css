@@ -9,6 +9,7 @@
   margin: 0;
   color: var(--loe-lp-ink);
   font-family: var(--loe-lp-font);
+  font-size: 0.9375rem;
   background:
     radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, var(--loe-lp-primary) 18%, white), transparent 60%),
     radial-gradient(900px 420px at 100% 0%, color-mix(in srgb, var(--loe-lp-secondary) 14%, white), transparent 55%),
@@ -45,7 +46,7 @@
 }
 
 .loe-lp-container {
-  width: min(100% - 2.5rem, var(--loe-lp-container));
+  width: min(100% - 2.5rem, var(--loe-lp-container, 1280px));
   margin-inline: auto;
 }
 
@@ -186,7 +187,7 @@
   gap: 0.7rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 
 .loe-lp-brand__mark {
@@ -312,11 +313,11 @@
 
 .loe-lp-hero__title {
   margin: 0 0 1rem;
-  font-size: clamp(2rem, 4.4vw, 3.35rem);
-  line-height: 1.12;
+  font-size: clamp(1.7rem, 3.6vw, 2.75rem);
+  line-height: 1.15;
   letter-spacing: -0.03em;
   font-weight: 800;
-  max-width: 16ch;
+  max-width: 18ch;
 }
 
 .loe-lp-hero--center .loe-lp-hero__title {
@@ -325,8 +326,8 @@
 
 .loe-lp-hero__desc {
   color: var(--loe-lp-muted);
-  font-size: 1.08rem;
-  max-width: 42ch;
+  font-size: 0.98rem;
+  max-width: 46ch;
   margin-bottom: 1.6rem;
 }
 
@@ -422,7 +423,7 @@
 
 .loe-lp-section__head h2 {
   margin: 0 0 0.7rem;
-  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
   letter-spacing: -0.03em;
   font-weight: 800;
 }
@@ -430,7 +431,7 @@
 .loe-lp-section__head p {
   margin: 0;
   color: var(--loe-lp-muted);
-  font-size: 1.05rem;
+  font-size: 0.95rem;
 }
 
 .loe-lp-benefits {
@@ -664,7 +665,7 @@
 
 .loe-lp-library__copy h2 {
   margin: 0 0 0.8rem;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
   letter-spacing: -0.03em;
   font-weight: 800;
 }
@@ -694,7 +695,7 @@
 
 .loe-lp-library__card h3 {
   margin: 0 0 0.6rem;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   letter-spacing: -0.02em;
 }
 
@@ -722,7 +723,7 @@
 
 .loe-lp-cta__copy h2 {
   margin: 0 0 0.75rem;
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-size: clamp(1.45rem, 2.6vw, 2.05rem);
   letter-spacing: -0.03em;
   font-weight: 800;
 }
@@ -730,7 +731,7 @@
 .loe-lp-cta__desc {
   margin-bottom: 1.5rem;
   opacity: 0.92;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   max-width: 36ch;
 }
 
