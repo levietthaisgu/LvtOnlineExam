@@ -474,8 +474,9 @@ Plugin độc lập theme: enqueue asset có điều kiện `hook`/`screen`.
 | --- | --- | --- |
 | **F0** | Phân tích + thiết kế (tài liệu này) | Xong |
 | **F1** | Code Foundation: bootstrap, Core, Database migrator, Auth, Permissions, REST health/me, admin placeholder | Xong |
-| **M2** | Classes & Students (CRUD + enroll + admin UI) | Đang làm |
-| M3+ | Subjects → Questions → Exams → Attempts → Grading → Analytics → ImportExport | Sau M2 |
+| **M2** | Classes & Students (CRUD + enroll + admin UI) | Xong |
+| **M3** | Subjects & Topics | Đang làm |
+| M4+ | Questions → Exams → Attempts → Grading → Analytics → ImportExport | Sau M3 |
 
 Sau mỗi giai đoạn code: kiểm tra PHP lint, JS, migration, quyền, responsive (khi có UI), báo cáo file tạo/đổi.
 
