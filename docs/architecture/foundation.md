@@ -481,7 +481,7 @@ Plugin độc lập theme: enqueue asset có điều kiện `hook`/`screen`.
 | **M6** | Attempts (start, snapshot, answers, submit, auto-grade) | Xong |
 | **M7** | Grading (essay teacher grade) | Xong |
 | **M8** | Analytics (exam stats + question difficulty) | Xong |
-| M9 | ImportExport | Sau M8 |
+| **M9** | ImportExport (CSV students/questions + exam results) | Xong |
 
 Sau mỗi giai đoạn code: kiểm tra PHP lint, JS, migration, quyền, responsive (khi có UI), báo cáo file tạo/đổi.
 
@@ -490,7 +490,7 @@ Sau mỗi giai đoạn code: kiểm tra PHP lint, JS, migration, quyền, respon
 ## 9. Quyết định kỹ thuật đã chốt
 
 1. **CSS framework:** Bootstrap 5 (CDN trên màn admin plugin).
-2. **Composer:** không bật trong Foundation; autoload thủ công. PhpSpreadsheet xem xét khi ImportExport.
+2. **Composer:** không bật; autoload thủ công. ImportExport dùng **CSV UTF-8** (không PhpSpreadsheet).
 3. **Plugin demo `lvt-exam`:** đã bỏ.
 
 ---

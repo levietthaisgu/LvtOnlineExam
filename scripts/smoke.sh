@@ -484,6 +484,85 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
 grep -q 'data-loe-page="analytics"' "$tmp/analytics_page.html"
 echo "analytics admin ok"
 
+# Import / Export (CSV)
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/import/templates/students" -o "$tmp/students_tpl.json"
+students_csv="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/students_tpl.json").read_text())
+assert "full_name" in data.get("columns", []), data
+assert data.get("csv"), data
+print(data["csv"])
+PY
+)"
+
+# Ensure class code exists for enroll during import.
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/classes/${class_id}" -o "$tmp/class_detail.json"
+class_code="$(python3 - <<PY
+import json, pathlib
+print(json.loads(pathlib.Path("$tmp/class_detail.json").read_text()).get("code") or "")
+PY
+)"
+
+python3 - <<PY > "$tmp/students_import.csv"
+print("full_name,student_code,email,phone,class_code")
+print(f"Import HS One,IMP-${uniq},one@example.com,,${class_code}")
+print(f"Import HS Two,IMP2-${uniq},,,")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/students/import" \
+  -d "$(python3 - <<PY
+import json, pathlib
+print(json.dumps({"filename":"students-smoke.csv","csv":pathlib.Path("$tmp/students_import.csv").read_text()}))
+PY
+)" -o "$tmp/students_import.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/students_import.json").read_text())
+assert data.get("status") in ("success", "partial"), data
+assert data.get("summary", {}).get("created", 0) >= 2, data
+print("students import ok", data["summary"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/questions/import" \
+  -d '{"filename":"questions-smoke.csv","csv":"stem,type,default_score,option_a,option_b,option_c,option_d,correct,accepted_answers\nCSV 3+1=?,multiple,1,3,4,5,,B,\nCSV fill capital?,fill,1,,,,, ,Hanoi|Ha Noi\n"}' \
+  -o "$tmp/questions_import.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/questions_import.json").read_text())
+assert data.get("status") in ("success", "partial"), data
+assert data.get("summary", {}).get("created", 0) >= 1, data
+print("questions import ok", data["summary"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/exams/${essay_exam_id}/export" -o "$tmp/exam_export.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/exam_export.json").read_text())
+assert data.get("total", 0) >= 1, data
+assert "attempt_id" in data.get("csv", ""), data
+assert "Essay Student" in data.get("csv", ""), data
+print("exam export ok", data["filename"], data["total"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/import/logs" -o "$tmp/import_logs.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/import_logs.json").read_text())
+assert data.get("total", 0) >= 2, data
+print("import logs ok", data["total"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-import-export" -o "$tmp/io_page.html"
+grep -q 'data-loe-page="import-export"' "$tmp/io_page.html"
+echo "import-export admin ok"
+
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/exams/${essay_exam_id}" -o /dev/null
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \

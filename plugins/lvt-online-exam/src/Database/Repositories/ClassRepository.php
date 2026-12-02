@@ -64,6 +64,17 @@ final class ClassRepository extends AbstractRepository
         return $this->db->getRow("SELECT * FROM {$table} WHERE id = %d LIMIT 1", $id);
     }
 
+    public function findByCode(int $teacherId, string $code): ?object
+    {
+        $table = $this->db->table($this->tableKey());
+
+        return $this->db->getRow(
+            "SELECT * FROM {$table} WHERE teacher_id = %d AND code = %s LIMIT 1",
+            $teacherId,
+            $code
+        );
+    }
+
     /**
      * @param array<string, mixed> $data
      */
