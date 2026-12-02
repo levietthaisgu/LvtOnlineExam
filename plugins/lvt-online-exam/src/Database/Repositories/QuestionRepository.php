@@ -16,6 +16,22 @@ final class QuestionRepository extends AbstractRepository
     /**
      * @return array{items: list<object>, total: int}
      */
+    /**
+     * @param array{
+     *   search?: string,
+     *   type?: string,
+     *   status?: string,
+     *   subject_id?: int|null,
+     *   topic_id?: int|null,
+     *   visibility?: string,
+     *   moderation_status?: string,
+     *   difficulty?: string,
+     *   owner_teacher_id?: int|null,
+     *   library_only?: bool,
+     *   order_by?: string
+     * } $filters
+     * @return array{items: list<object>, total: int}
+     */
     public function listForTeacher(
         int $teacherId,
         bool $allTeachers,
@@ -25,16 +41,37 @@ final class QuestionRepository extends AbstractRepository
         string $type = '',
         string $status = '',
         ?int $subjectId = null,
-        ?int $topicId = null
+        ?int $topicId = null,
+        array $filters = array()
     ): array {
         $table = $this->db->table($this->tableKey());
         $where = array('1=1');
         $args = array();
 
-        if (!$allTeachers) {
+        $search = $filters['search'] ?? $search;
+        $type = $filters['type'] ?? $type;
+        $status = $filters['status'] ?? $status;
+        $subjectId = array_key_exists('subject_id', $filters) ? $filters['subject_id'] : $subjectId;
+        $topicId = array_key_exists('topic_id', $filters) ? $filters['topic_id'] : $topicId;
+        $visibility = (string) ($filters['visibility'] ?? '');
+        $moderation = (string) ($filters['moderation_status'] ?? '');
+        $difficulty = (string) ($filters['difficulty'] ?? '');
+        $ownerId = isset($filters['owner_teacher_id']) ? (int) $filters['owner_teacher_id'] : 0;
+        $libraryOnly = !empty($filters['library_only']);
+        $orderBy = (string) ($filters['order_by'] ?? 'updated');
+
+        if ($libraryOnly) {
+            $where[] = "visibility = 'public'";
+            $where[] = "moderation_status = 'approved'";
+            $where[] = "status = 'active'";
+        } elseif (!$allTeachers) {
             $where[] = 'teacher_id = %d';
             $args[] = $teacherId;
+        } elseif ($ownerId > 0) {
+            $where[] = 'teacher_id = %d';
+            $args[] = $ownerId;
         }
+
         if ($type !== '') {
             $where[] = 'type = %s';
             $args[] = $type;
@@ -42,6 +79,18 @@ final class QuestionRepository extends AbstractRepository
         if ($status !== '') {
             $where[] = 'status = %s';
             $args[] = $status;
+        }
+        if ($visibility !== '') {
+            $where[] = 'visibility = %s';
+            $args[] = $visibility;
+        }
+        if ($moderation !== '') {
+            $where[] = 'moderation_status = %s';
+            $args[] = $moderation;
+        }
+        if ($difficulty !== '') {
+            $where[] = 'difficulty = %s';
+            $args[] = $difficulty;
         }
         if ($subjectId !== null && $subjectId > 0) {
             $where[] = 'subject_id = %d';
@@ -60,10 +109,13 @@ final class QuestionRepository extends AbstractRepository
         $whereSql = implode(' AND ', $where);
         $total = (int) $this->db->getVar("SELECT COUNT(*) FROM {$table} WHERE {$whereSql}", ...$args);
         $offset = max(0, ($page - 1) * $perPage);
+        $orderSql = $orderBy === 'newest'
+            ? 'created_at DESC, id DESC'
+            : 'updated_at DESC, id DESC';
         $args[] = $perPage;
         $args[] = $offset;
         $items = $this->db->getResults(
-            "SELECT * FROM {$table} WHERE {$whereSql} ORDER BY updated_at DESC, id DESC LIMIT %d OFFSET %d",
+            "SELECT * FROM {$table} WHERE {$whereSql} ORDER BY {$orderSql} LIMIT %d OFFSET %d",
             ...$args
         ) ?? array();
 

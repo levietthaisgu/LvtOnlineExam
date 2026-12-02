@@ -11,19 +11,103 @@ use LVT\OnlineExam\Admin\Controllers\ExamsPageController;
 use LVT\OnlineExam\Admin\Controllers\AnalyticsPageController;
 use LVT\OnlineExam\Admin\Controllers\GradingPageController;
 use LVT\OnlineExam\Admin\Controllers\ImportExportPageController;
+use LVT\OnlineExam\Admin\Controllers\LibraryPageController;
 use LVT\OnlineExam\Admin\Controllers\QuestionsPageController;
 use LVT\OnlineExam\Admin\Controllers\SubjectsPageController;
+use LVT\OnlineExam\Admin\Controllers\SuperAdminPageController;
+use LVT\OnlineExam\Auth\TeacherAuth;
 use LVT\OnlineExam\Core\Registerable;
 use LVT\OnlineExam\Permissions\Capabilities;
 
+/**
+ * Separate WP admin menus for Super Admin vs Teacher.
+ * SA never sees teacher operational menus.
+ */
 final class Menu implements Registerable
 {
+    private TeacherAuth $auth;
+
+    public function __construct(?TeacherAuth $auth = null)
+    {
+        $this->auth = $auth ?? new TeacherAuth();
+    }
+
     public function register(): void
     {
         add_action('admin_menu', array($this, 'addMenu'));
     }
 
     public function addMenu(): void
+    {
+        if ($this->auth->isSuperAdmin()) {
+            $this->addSuperAdminMenu();
+            return;
+        }
+
+        $this->addTeacherMenu();
+    }
+
+    private function addSuperAdminMenu(): void
+    {
+        $sa = new SuperAdminPageController();
+
+        add_menu_page(
+            __('LVT Super Admin', 'lvt-online-exam'),
+            __('LVT Super Admin', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa',
+            array($sa, 'renderDashboard'),
+            'dashicons-shield',
+            57
+        );
+
+        // Same slug as parent — title only; omit callback to avoid double-render.
+        add_submenu_page(
+            'lvt-online-exam-sa',
+            __('Tổng quan', 'lvt-online-exam'),
+            __('Tổng quan', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa'
+        );
+
+        add_submenu_page(
+            'lvt-online-exam-sa',
+            __('Giáo viên', 'lvt-online-exam'),
+            __('Giáo viên', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-teachers',
+            array($sa, 'renderTeachers')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam-sa',
+            __('Câu hỏi hệ thống', 'lvt-online-exam'),
+            __('Câu hỏi hệ thống', 'lvt-online-exam'),
+            Capabilities::MODERATE_QUESTIONS,
+            'lvt-online-exam-sa-questions',
+            array($sa, 'renderQuestions')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam-sa',
+            __('Nhật ký', 'lvt-online-exam'),
+            __('Nhật ký', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-activity',
+            array($sa, 'renderActivity')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam-sa',
+            __('Cài đặt', 'lvt-online-exam'),
+            __('Cài đặt', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-settings',
+            array($sa, 'renderSettings')
+        );
+    }
+
+    private function addTeacherMenu(): void
     {
         add_menu_page(
             __('LVT Online Exam', 'lvt-online-exam'),
@@ -35,13 +119,13 @@ final class Menu implements Registerable
             58
         );
 
+        // Same slug as parent — title only; omit callback to avoid double-render.
         add_submenu_page(
             'lvt-online-exam',
             __('Foundation', 'lvt-online-exam'),
             __('Foundation', 'lvt-online-exam'),
             Capabilities::ACCESS_DASHBOARD,
-            'lvt-online-exam',
-            array(new DashboardPlaceholderController(), 'render')
+            'lvt-online-exam'
         );
 
         add_submenu_page(
@@ -114,6 +198,15 @@ final class Menu implements Registerable
             Capabilities::IMPORT_EXPORT,
             'lvt-online-exam-import-export',
             array(new ImportExportPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Thư viện công khai', 'lvt-online-exam'),
+            __('Thư viện công khai', 'lvt-online-exam'),
+            Capabilities::VIEW_PUBLIC_LIBRARY,
+            'lvt-online-exam-library',
+            array(new LibraryPageController(), 'render')
         );
     }
 }

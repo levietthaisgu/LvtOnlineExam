@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LVT\OnlineExam;
 
 use LVT\OnlineExam\Admin\Menu;
+use LVT\OnlineExam\Auth\AuthHooks;
 use LVT\OnlineExam\Auth\Roles;
 use LVT\OnlineExam\Core\Assets;
 use LVT\OnlineExam\Core\Container;
@@ -68,6 +69,7 @@ final class Plugin
         $hooks->register(new RestServiceProvider());
         $hooks->register(new Menu());
         $hooks->register(new ExamRoutes());
+        $hooks->register(new AuthHooks());
         $hooks->boot();
 
         // Flush after ExamRoutes::addRewrite runs on init (priority 10).

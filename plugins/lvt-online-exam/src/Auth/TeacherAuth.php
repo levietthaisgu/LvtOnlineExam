@@ -48,9 +48,23 @@ final class TeacherAuth
             return false;
         }
 
+        if (!$this->isAccountActive($user)) {
+            return false;
+        }
+
         return user_can($user, Capabilities::ACCESS_DASHBOARD)
             || user_can($user, Capabilities::MANAGE_ALL)
             || user_can($user, 'manage_options');
+    }
+
+    public function isAccountActive(?WP_User $user = null): bool
+    {
+        $user = $user ?? $this->currentUser();
+        if ($user === null) {
+            return false;
+        }
+
+        return \LVT\OnlineExam\Modules\SuperAdmin\TeacherAccountService::isUsable((int) $user->ID);
     }
 
     public function isSuperAdmin(?WP_User $user = null): bool

@@ -894,7 +894,16 @@
                   '<td>' +
                   esc(item.option_count) +
                   '</td>' +
-                  '<td class="text-end">' +
+                  '<td class="text-end text-nowrap">' +
+                  '<span class="badge text-bg-light border me-1">' +
+                  esc(item.visibility || 'private') +
+                  (item.moderation_status && item.moderation_status !== 'none'
+                    ? '/' + item.moderation_status
+                    : '') +
+                  '</span>' +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-share">' +
+                  (item.visibility === 'public' ? 'Riêng tư' : 'Công khai') +
+                  '</button>' +
                   '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
                   '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
                   '</td></tr>'
@@ -997,6 +1006,21 @@
         api('/questions/' + id)
           .then(function (item) {
             return openForm(item);
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-share')) {
+        var makePublic = btn.textContent.indexOf('Công khai') !== -1;
+        if (!window.confirm(makePublic ? 'Đưa câu hỏi lên thư viện công khai?' : 'Chuyển về riêng tư?')) return;
+        api('/questions/' + id + '/visibility', {
+          method: 'POST',
+          body: JSON.stringify({ visibility: makePublic ? 'public' : 'private' })
+        })
+          .then(function () {
+            showAlert(alertEl, makePublic ? 'Đã gửi công khai / chờ duyệt.' : 'Đã chuyển riêng tư.', 'success');
+            load();
           })
           .catch(function (err) {
             showAlert(alertEl, err.message, 'danger');
@@ -2089,6 +2113,449 @@
     });
   }
 
+  function initSaDashboard(root) {
+    var alertEl = root.querySelector('#loe-alert');
+    var kpis = root.querySelector('#loe-sa-kpis');
+    api('/sa/stats')
+      .then(function (s) {
+        var cards = [
+          ['Giáo viên', s.teachers_total],
+          ['Đang hoạt động', s.teachers_active],
+          ['Bị khóa', s.teachers_suspended],
+          ['Câu hỏi', s.questions_total],
+          ['Private', s.questions_private],
+          ['Public', s.questions_public],
+          ['Chờ duyệt', s.questions_pending],
+          ['Đề thi', s.exams_total],
+          ['Lượt làm', s.attempts_total]
+        ];
+        kpis.innerHTML = cards
+          .map(function (c) {
+            return (
+              '<div class="col-6 col-md-4 col-xl-3"><div class="loe-kpi"><div class="loe-kpi-value">' +
+              esc(c[1]) +
+              '</div><div class="loe-kpi-label">' +
+              esc(c[0]) +
+              '</div></div></div>'
+            );
+          })
+          .join('');
+      })
+      .catch(function (err) {
+        showAlert(alertEl, err.message, 'danger');
+      });
+  }
+
+  function initSaTeachers(root) {
+    var state = { page: 1, perPage: 20, search: '', status: '', total: 0 };
+    var rows = root.querySelector('#loe-sa-teacher-rows');
+    var meta = root.querySelector('#loe-sa-teacher-meta');
+    var alertEl = root.querySelector('#loe-alert');
+    var detail = root.querySelector('#loe-sa-teacher-detail');
+    var modalEl = root.querySelector('#loe-sa-teacher-modal');
+    var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
+
+    function load() {
+      return api(
+        '/sa/teachers?page=' +
+          state.page +
+          '&per_page=' +
+          state.perPage +
+          '&search=' +
+          encodeURIComponent(state.search) +
+          '&status=' +
+          encodeURIComponent(state.status)
+      )
+        .then(function (data) {
+          state.total = data.total || 0;
+          if (!data.items || !data.items.length) {
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Không có giáo viên.</td></tr>';
+          } else {
+            rows.innerHTML = data.items
+              .map(function (item, idx) {
+                var st = item.stats || {};
+                return (
+                  '<tr data-id="' +
+                  item.id +
+                  '"><td>' +
+                  ((state.page - 1) * state.perPage + idx + 1) +
+                  '</td><td>' +
+                  esc(item.display_name) +
+                  '</td><td>' +
+                  esc(item.username) +
+                  '</td><td>' +
+                  esc(item.email) +
+                  '</td><td><span class="badge text-bg-light border">' +
+                  esc(item.status) +
+                  '</span></td><td class="small">Lớp ' +
+                  esc(st.classes) +
+                  ' · HS ' +
+                  esc(st.students) +
+                  ' · CH ' +
+                  esc(st.questions) +
+                  ' · Đề ' +
+                  esc(st.exams) +
+                  '</td><td class="text-end text-nowrap">' +
+                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-view">Chi tiết</button>' +
+                  (item.status === 'active'
+                    ? '<button type="button" class="btn btn-sm btn-outline-warning me-1 loe-suspend">Khóa</button>'
+                    : '<button type="button" class="btn btn-sm btn-outline-success me-1 loe-activate">Mở</button>') +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary loe-reset">Reset MK</button>' +
+                  '</td></tr>'
+                );
+              })
+              .join('');
+          }
+          meta.textContent = 'Tổng ' + state.total + ' · trang ' + state.page;
+          root.querySelector('#loe-sa-teacher-prev').disabled = state.page <= 1;
+          root.querySelector('#loe-sa-teacher-next').disabled = state.page * state.perPage >= state.total;
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    root.querySelector('#loe-sa-teacher-filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.search = root.querySelector('#loe-sa-teacher-search').value.trim();
+      state.status = root.querySelector('#loe-sa-teacher-status').value;
+      state.page = 1;
+      load();
+    });
+    root.querySelector('#loe-sa-teacher-prev').addEventListener('click', function () {
+      if (state.page > 1) {
+        state.page -= 1;
+        load();
+      }
+    });
+    root.querySelector('#loe-sa-teacher-next').addEventListener('click', function () {
+      state.page += 1;
+      load();
+    });
+    rows.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      var tr = btn.closest('tr[data-id]');
+      if (!tr) return;
+      var id = tr.getAttribute('data-id');
+      if (btn.classList.contains('loe-view')) {
+        api('/sa/teachers/' + id).then(function (t) {
+          detail.innerHTML =
+            '<p><strong>' +
+            esc(t.display_name) +
+            '</strong> (@' +
+            esc(t.username) +
+            ')<br/>' +
+            esc(t.email) +
+            '<br/>Trạng thái: ' +
+            esc(t.status) +
+            '</p><pre class="loe-io-result">' +
+            esc(JSON.stringify(t.stats, null, 2)) +
+            '</pre>';
+          if (modal) modal.show();
+        });
+      }
+      if (btn.classList.contains('loe-suspend')) {
+        if (!window.confirm('Khóa giáo viên #' + id + '?')) return;
+        api('/sa/teachers/' + id + '/status', { method: 'POST', body: JSON.stringify({ status: 'suspended' }) })
+          .then(function () {
+            showAlert(alertEl, 'Đã khóa tài khoản.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-activate')) {
+        api('/sa/teachers/' + id + '/status', { method: 'POST', body: JSON.stringify({ status: 'active' }) })
+          .then(function () {
+            showAlert(alertEl, 'Đã mở khóa.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-reset')) {
+        if (!window.confirm('Gửi email đặt lại mật khẩu?')) return;
+        api('/sa/teachers/' + id + '/password-reset', { method: 'POST', body: '{}' })
+          .then(function () {
+            showAlert(alertEl, 'Đã gửi yêu cầu reset mật khẩu.', 'success');
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+    });
+    load();
+  }
+
+  function initSaQuestions(root) {
+    var state = { page: 1, perPage: 20, total: 0, search: '', vis: '', mod: '', type: '' };
+    var rows = root.querySelector('#loe-sa-q-rows');
+    var meta = root.querySelector('#loe-sa-q-meta');
+    var alertEl = root.querySelector('#loe-alert');
+    function load() {
+      var q =
+        '/sa/questions?page=' +
+        state.page +
+        '&per_page=' +
+        state.perPage +
+        '&search=' +
+        encodeURIComponent(state.search) +
+        '&visibility=' +
+        encodeURIComponent(state.vis) +
+        '&moderation_status=' +
+        encodeURIComponent(state.mod) +
+        '&type=' +
+        encodeURIComponent(state.type);
+      return api(q)
+        .then(function (data) {
+          state.total = data.total || 0;
+          if (!data.items || !data.items.length) {
+            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Không có câu hỏi.</td></tr>';
+          } else {
+            rows.innerHTML = data.items
+              .map(function (item) {
+                var stem = (item.stem || '').slice(0, 70);
+                return (
+                  '<tr data-id="' +
+                  item.id +
+                  '"><td>' +
+                  esc(stem) +
+                  '</td><td>' +
+                  esc(item.teacher_name || item.teacher_id) +
+                  '</td><td>' +
+                  esc(item.type) +
+                  '</td><td>' +
+                  esc(item.visibility) +
+                  '</td><td>' +
+                  esc(item.moderation_status) +
+                  '</td><td class="text-end text-nowrap">' +
+                  (item.moderation_status === 'pending'
+                    ? '<button type="button" class="btn btn-sm btn-success me-1 loe-approve">Duyệt</button><button type="button" class="btn btn-sm btn-outline-danger me-1 loe-reject">Từ chối</button>'
+                    : '') +
+                  '<button type="button" class="btn btn-sm btn-outline-warning loe-hide">Ẩn</button></td></tr>'
+                );
+              })
+              .join('');
+          }
+          meta.textContent = 'Tổng ' + state.total + ' · trang ' + state.page;
+          root.querySelector('#loe-sa-q-prev').disabled = state.page <= 1;
+          root.querySelector('#loe-sa-q-next').disabled = state.page * state.perPage >= state.total;
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+    root.querySelector('#loe-sa-q-filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.search = root.querySelector('#loe-sa-q-search').value.trim();
+      state.vis = root.querySelector('#loe-sa-q-vis').value;
+      state.mod = root.querySelector('#loe-sa-q-mod').value;
+      state.type = root.querySelector('#loe-sa-q-type').value;
+      state.page = 1;
+      load();
+    });
+    root.querySelector('#loe-sa-q-prev').addEventListener('click', function () {
+      if (state.page > 1) {
+        state.page -= 1;
+        load();
+      }
+    });
+    root.querySelector('#loe-sa-q-next').addEventListener('click', function () {
+      state.page += 1;
+      load();
+    });
+    rows.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      var id = btn.closest('tr[data-id]').getAttribute('data-id');
+      var decision = btn.classList.contains('loe-approve')
+        ? 'approved'
+        : btn.classList.contains('loe-reject')
+          ? 'rejected'
+          : btn.classList.contains('loe-hide')
+            ? 'hidden'
+            : '';
+      if (!decision) return;
+      if (!window.confirm('Xác nhận ' + decision + ' câu #' + id + '?')) return;
+      api('/sa/questions/' + id + '/moderate', {
+        method: 'POST',
+        body: JSON.stringify({ decision: decision })
+      })
+        .then(function () {
+          showAlert(alertEl, 'Đã cập nhật kiểm duyệt.', 'success');
+          load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+    load();
+  }
+
+  function initSaActivity(root) {
+    var alertEl = root.querySelector('#loe-alert');
+    var rows = root.querySelector('#loe-sa-activity-rows');
+    api('/sa/activity?per_page=50')
+      .then(function (data) {
+        if (!data.items || !data.items.length) {
+          rows.innerHTML = '<tr><td colspan="4" class="text-muted">Chưa có nhật ký.</td></tr>';
+          return;
+        }
+        rows.innerHTML = data.items
+          .map(function (item) {
+            return (
+              '<tr><td class="small">' +
+              esc(item.created_at) +
+              '</td><td>' +
+              esc(item.actor_user_id) +
+              '</td><td>' +
+              esc(item.action) +
+              '</td><td class="small"><code>' +
+              esc(JSON.stringify(item.context || {})) +
+              '</code></td></tr>'
+            );
+          })
+          .join('');
+      })
+      .catch(function (err) {
+        showAlert(alertEl, err.message, 'danger');
+      });
+  }
+
+  function initSaSettings(root) {
+    var alertEl = root.querySelector('#loe-alert');
+    var box = root.querySelector('#loe-sa-manual-mod');
+    api('/sa/settings').then(function (s) {
+      box.checked = !!s.public_library_manual_moderation;
+    });
+    root.querySelector('#loe-sa-settings-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/sa/settings', {
+        method: 'POST',
+        body: JSON.stringify({ public_library_manual_moderation: box.checked })
+      })
+        .then(function () {
+          showAlert(alertEl, 'Đã lưu cài đặt.', 'success');
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+  }
+
+  function initLibrary(root) {
+    var state = { page: 1, perPage: 20, search: '', type: '', total: 0, currentId: null };
+    var rows = root.querySelector('#loe-lib-rows');
+    var meta = root.querySelector('#loe-lib-meta');
+    var alertEl = root.querySelector('#loe-alert');
+    var detail = root.querySelector('#loe-lib-detail');
+    var modalEl = root.querySelector('#loe-lib-modal');
+    var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
+
+    function load() {
+      return api(
+        '/library/questions?page=' +
+          state.page +
+          '&per_page=' +
+          state.perPage +
+          '&search=' +
+          encodeURIComponent(state.search) +
+          '&type=' +
+          encodeURIComponent(state.type)
+      )
+        .then(function (data) {
+          state.total = data.total || 0;
+          if (!data.items || !data.items.length) {
+            rows.innerHTML = '<tr><td colspan="4" class="text-muted">Chưa có câu hỏi công khai.</td></tr>';
+          } else {
+            rows.innerHTML = data.items
+              .map(function (item) {
+                return (
+                  '<tr data-id="' +
+                  item.id +
+                  '"><td>' +
+                  esc((item.stem || '').slice(0, 90)) +
+                  '</td><td>' +
+                  esc(item.teacher_name || '—') +
+                  '</td><td>' +
+                  esc(item.type) +
+                  '</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary loe-preview">Xem</button></td></tr>'
+                );
+              })
+              .join('');
+          }
+          meta.textContent = 'Tổng ' + state.total + ' · trang ' + state.page;
+          root.querySelector('#loe-lib-prev').disabled = state.page <= 1;
+          root.querySelector('#loe-lib-next').disabled = state.page * state.perPage >= state.total;
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    root.querySelector('#loe-lib-filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.search = root.querySelector('#loe-lib-search').value.trim();
+      state.type = root.querySelector('#loe-lib-type').value;
+      state.page = 1;
+      load();
+    });
+    root.querySelector('#loe-lib-prev').addEventListener('click', function () {
+      if (state.page > 1) {
+        state.page -= 1;
+        load();
+      }
+    });
+    root.querySelector('#loe-lib-next').addEventListener('click', function () {
+      state.page += 1;
+      load();
+    });
+    rows.addEventListener('click', function (e) {
+      var btn = e.target.closest('button.loe-preview');
+      if (!btn) return;
+      var id = btn.closest('tr[data-id]').getAttribute('data-id');
+      state.currentId = id;
+      api('/library/questions/' + id).then(function (q) {
+        var opts = (q.options || [])
+          .map(function (o) {
+            return (
+              '<li>' +
+              esc((o.label ? o.label + '. ' : '') + o.content) +
+              (o.is_correct ? ' ✓' : '') +
+              '</li>'
+            );
+          })
+          .join('');
+        detail.innerHTML =
+          '<p><strong>' +
+          esc(q.stem) +
+          '</strong></p><p class="small text-muted">' +
+          esc(q.type) +
+          ' · ' +
+          esc(q.teacher_name || '') +
+          '</p><ul>' +
+          opts +
+          '</ul>';
+        if (modal) modal.show();
+      });
+    });
+    root.querySelector('#loe-lib-copy').addEventListener('click', function () {
+      if (!state.currentId) return;
+      api('/library/questions/' + state.currentId + '/copy', { method: 'POST', body: '{}' })
+        .then(function (q) {
+          if (modal) modal.hide();
+          showAlert(alertEl, 'Đã sao chép vào ngân hàng riêng (#' + q.id + ').', 'success');
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+    load();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var root = document.querySelector('.loe-admin[data-loe-page]');
     if (!root) return;
@@ -2101,5 +2568,11 @@
     if (page === 'grading') initGrading(root);
     if (page === 'analytics') initAnalytics(root);
     if (page === 'import-export') initImportExport(root);
+    if (page === 'library') initLibrary(root);
+    if (page === 'sa-dashboard') initSaDashboard(root);
+    if (page === 'sa-teachers') initSaTeachers(root);
+    if (page === 'sa-questions') initSaQuestions(root);
+    if (page === 'sa-activity') initSaActivity(root);
+    if (page === 'sa-settings') initSaSettings(root);
   });
 })();
