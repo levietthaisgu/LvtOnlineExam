@@ -80,6 +80,42 @@
     return d.innerHTML;
   }
 
+  function loeVisibilityLabel(value) {
+    var key = String(value || 'private').toLowerCase();
+    if (key === 'public') return 'Công khai';
+    if (key === 'private') return 'Riêng tư';
+    return value || 'Riêng tư';
+  }
+
+  function loeModerationLabel(value) {
+    var key = String(value || '').toLowerCase();
+    var map = {
+      none: '',
+      pending: 'Chờ duyệt',
+      approved: 'Đã duyệt',
+      rejected: 'Từ chối',
+      hidden: 'Đã ẩn'
+    };
+    return map.hasOwnProperty(key) ? map[key] : value || '';
+  }
+
+  function loeShareStatusLabel(visibility, moderation) {
+    var vis = loeVisibilityLabel(visibility);
+    var mod = loeModerationLabel(moderation);
+    if (!mod || String(moderation || '').toLowerCase() === 'none') return vis;
+    return vis + '/' + mod;
+  }
+
+  function loeLeadStatusLabel(value) {
+    var key = String(value || '').toLowerCase();
+    var map = {
+      pending: 'Chờ duyệt',
+      approved: 'Đã duyệt',
+      rejected: 'Từ chối'
+    };
+    return map[key] || value || '';
+  }
+
   function loeStt(page, perPage, index) {
     return (Math.max(1, page) - 1) * Math.max(1, perPage) + index + 1;
   }
@@ -1088,10 +1124,7 @@
                   '</td>' +
                   '<td class="text-end text-nowrap">' +
                   '<span class="badge text-bg-light border me-1">' +
-                  esc(item.visibility || 'private') +
-                  (item.moderation_status && item.moderation_status !== 'none'
-                    ? '/' + item.moderation_status
-                    : '') +
+                  esc(loeShareStatusLabel(item.visibility, item.moderation_status)) +
                   '</span>' +
                   '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-share">' +
                   (item.visibility === 'public' ? 'Riêng tư' : 'Công khai') +
@@ -2401,8 +2434,8 @@
           ['Đang hoạt động', s.teachers_active],
           ['Bị khóa', s.teachers_suspended],
           ['Câu hỏi', s.questions_total],
-          ['Private', s.questions_private],
-          ['Public', s.questions_public],
+          ['Riêng tư', s.questions_private],
+          ['Công khai', s.questions_public],
           ['Chờ duyệt', s.questions_pending],
           ['Đề thi', s.exams_total],
           ['Lượt làm', s.attempts_total]
@@ -2606,9 +2639,9 @@
                   '</td><td>' +
                   esc(item.type) +
                   '</td><td>' +
-                  esc(item.visibility) +
+                  esc(loeVisibilityLabel(item.visibility)) +
                   '</td><td>' +
-                  esc(item.moderation_status) +
+                  esc(loeModerationLabel(item.moderation_status) || '—') +
                   '</td><td class="text-end text-nowrap">' +
                   (item.moderation_status === 'pending'
                     ? '<button type="button" class="btn btn-sm btn-success me-1 loe-approve">Duyệt</button><button type="button" class="btn btn-sm btn-outline-danger me-1 loe-reject">Từ chối</button>'
@@ -2657,7 +2690,9 @@
             ? 'hidden'
             : '';
       if (!decision) return;
-      if (!window.confirm('Xác nhận ' + decision + ' câu #' + id + '?')) return;
+      var decisionLabel =
+        decision === 'approved' ? 'duyệt' : decision === 'rejected' ? 'từ chối' : decision === 'hidden' ? 'ẩn' : decision;
+      if (!window.confirm('Xác nhận ' + decisionLabel + ' câu #' + id + '?')) return;
       api('/sa/questions/' + id + '/moderate', {
         method: 'POST',
         body: JSON.stringify({ decision: decision })
@@ -3236,7 +3271,7 @@
                 '</td><td><span class="badge text-bg-' +
                 (item.status === 'approved' ? 'success' : item.status === 'rejected' ? 'secondary' : 'warning') +
                 '">' +
-                esc(item.status) +
+                esc(loeLeadStatusLabel(item.status)) +
                 '</span></td><td class="small">' +
                 esc(item.created_at || '') +
                 '</td><td class="text-end">' +
