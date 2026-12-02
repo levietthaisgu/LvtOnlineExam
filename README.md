@@ -1,6 +1,8 @@
 # LvtOnlineExam
 
-Demo WordPress cục bộ giữ cấu trúc gốc: theme mặc định, bài viết (`post`), plugin, `wp-admin`.
+Thiết kế Foundation plugin **lvt-online-exam**: xem [`docs/architecture/foundation.md`](docs/architecture/foundation.md).
+
+Demo WordPress cục bộ (môi trường phát triển) giữ cấu trúc gốc: theme mặc định, bài viết (`post`), plugin demo `lvt-exam`, `wp-admin`.
 
 ## Chạy
 
