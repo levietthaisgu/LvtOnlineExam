@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Start the local WordPress demo and finish first-time setup when needed.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${ROOT}"
+# shellcheck source=docker-daemon.sh
+source "${ROOT}/scripts/docker-daemon.sh"
+
+ensure_docker_daemon
+sudo docker compose up -d
+
+echo "Waiting for WordPress files..."
+ready=0
+for _ in $(seq 1 60); do
+  if sudo docker compose exec -T wordpress test -f /var/www/html/wp-config.php; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "${ready}" -ne 1 ]]; then
+  echo "WordPress did not create wp-config.php" >&2
+  sudo docker compose logs --tail 100 wordpress db >&2 || true
+  exit 1
+fi
+
+wp() {
+  sudo docker compose --profile cli run --rm wpcli "$@"
+}
+
+echo "Waiting for the database..."
+db_ready=0
+for _ in $(seq 1 30); do
+  if wp db query "SELECT 1" >/dev/null 2>&1; then
+    db_ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "${db_ready}" -ne 1 ]]; then
+  echo "Database did not accept queries" >&2
+  sudo docker compose logs --tail 100 db >&2 || true
+  exit 1
+fi
+
+if ! wp core is-installed >/dev/null 2>&1; then
+  wp core install \
+    --url="http://127.0.0.1:8080" \
+    --title="LVT Thi trực tuyến" \
+    --admin_user="demo" \
+    --admin_password="demo-lvt-2026" \
+    --admin_email="demo@example.com" \
+    --skip-email
+fi
+
+wp theme activate lvt-exam
+wp rewrite structure '/%postname%/' --hard
+wp eval-file /seed.php
+wp option update timezone_string Asia/Ho_Chi_Minh >/dev/null
+wp language core install vi || true
+wp site switch-language vi || true
+
+for _ in $(seq 1 30); do
+  if curl -fsS http://127.0.0.1:8080/ | grep -q "LVT Thi trực tuyến"; then
+    echo "WordPress demo is ready at http://127.0.0.1:8080/"
+    exit 0
+  fi
+  sleep 2
+done
+
+echo "Homepage did not contain the demo title" >&2
+exit 1
