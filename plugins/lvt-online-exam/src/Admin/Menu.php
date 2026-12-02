@@ -61,13 +61,13 @@ final class Menu implements Registerable
             57
         );
 
+        // Same slug as parent — title only; omit callback to avoid double-render.
         add_submenu_page(
             'lvt-online-exam-sa',
             __('Tổng quan', 'lvt-online-exam'),
             __('Tổng quan', 'lvt-online-exam'),
             Capabilities::MANAGE_TEACHERS,
-            'lvt-online-exam-sa',
-            array($sa, 'renderDashboard')
+            'lvt-online-exam-sa'
         );
 
         add_submenu_page(
@@ -119,13 +119,13 @@ final class Menu implements Registerable
             58
         );
 
+        // Same slug as parent — title only; omit callback to avoid double-render.
         add_submenu_page(
             'lvt-online-exam',
             __('Foundation', 'lvt-online-exam'),
             __('Foundation', 'lvt-online-exam'),
             Capabilities::ACCESS_DASHBOARD,
-            'lvt-online-exam',
-            array(new DashboardPlaceholderController(), 'render')
+            'lvt-online-exam'
         );
 
         add_submenu_page(
