@@ -1,0 +1,47 @@
+.loe-public-exam {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(14, 116, 144, 0.12), transparent 40%),
+    linear-gradient(180deg, #f7fafc 0%, #eef2f7 100%);
+  color: #0f172a;
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+.loe-exam-shell {
+  max-width: 760px;
+}
+
+.loe-public-exam .card {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.loe-q-card {
+  background: #fff;
+  border: 1px solid #dbe3ee;
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+
+.loe-q-card .loe-q-stem {
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.loe-public-exam .form-check {
+  margin-left: 0;
+  padding: 0.45rem 0.75rem 0.45rem 1.85rem;
+  border-radius: 0.5rem;
+}
+
+.loe-public-exam .form-check .form-check-input {
+  margin-left: -1.4rem;
+  float: left;
+}
+
+.loe-public-exam .form-check-label {
+  font-family: inherit;
+}
+
+.loe-public-exam .form-check:hover {
+  background: #f8fafc;
+}

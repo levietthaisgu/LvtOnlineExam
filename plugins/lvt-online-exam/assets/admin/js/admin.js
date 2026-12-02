@@ -1154,7 +1154,9 @@
                   '</td>' +
                   '<td><code>' +
                   esc(item.public_slug) +
-                  '</code></td>' +
+                  '</code><div class="small"><a href="' +
+                  esc((window.loeAdmin && loeAdmin.siteUrl ? loeAdmin.siteUrl.replace(/\/$/, '') : '') + '/loe/exam/' + item.public_slug) +
+                  '" target="_blank" rel="noopener">Link HS</a></div></td>' +
                   '<td>' +
                   esc(item.question_count) +
                   '</td>' +
