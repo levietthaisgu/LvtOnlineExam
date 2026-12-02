@@ -447,7 +447,7 @@ final class ConnectionService
     }
 
     /**
-     * @return array{connected: int, pending_received: int, pending_sent: int, unread_notifications: int}|WP_Error
+     * @return array{discover: int, connected: int, pending_received: int, pending_sent: int, unread_notifications: int}|WP_Error
      */
     public function badge(): array|WP_Error
     {
@@ -459,7 +459,11 @@ final class ConnectionService
         $connTable = $this->db->table(TableNames::TEACHER_CONNECTIONS);
         $notifTable = $this->db->table(TableNames::NOTIFICATIONS);
 
+        $discover = $this->discover('', 1, 1);
+        $discoverTotal = $discover instanceof WP_Error ? 0 : (int) ($discover['total'] ?? 0);
+
         return array(
+            'discover' => $discoverTotal,
             'connected' => (int) $this->db->getVar(
                 "SELECT COUNT(*) FROM {$connTable} WHERE status = %s AND (teacher_id_1 = %d OR teacher_id_2 = %d)",
                 self::CONN_CONNECTED,

@@ -24,18 +24,28 @@ if (!defined('ABSPATH')) {
     <div id="loe-conn-alert" class="alert d-none" role="alert"></div>
 
     <ul class="nav nav-tabs mb-3" id="loe-conn-tabs" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#loe-conn-discover" type="button" data-tab="discover"><?php echo esc_html__('Khám phá', 'lvt-online-exam'); ?></button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#loe-conn-connected" type="button" data-tab="connected"><?php echo esc_html__('Đã kết nối', 'lvt-online-exam'); ?></button></li>
+        <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#loe-conn-discover" type="button" data-tab="discover">
+                <?php echo esc_html__('Khám phá', 'lvt-online-exam'); ?>
+                <span class="loe-conn-tab-count" data-count-for="discover">(0)</span>
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#loe-conn-connected" type="button" data-tab="connected">
+                <?php echo esc_html__('Đã kết nối', 'lvt-online-exam'); ?>
+                <span class="loe-conn-tab-count" data-count-for="connected">(0)</span>
+            </button>
+        </li>
         <li class="nav-item">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#loe-conn-received" type="button" data-tab="received">
                 <?php echo esc_html__('Lời mời nhận được', 'lvt-online-exam'); ?>
-                <span class="badge text-bg-danger ms-1 d-none" id="loe-conn-badge-received">0</span>
+                <span class="loe-conn-tab-count" data-count-for="received">(0)</span>
             </button>
         </li>
         <li class="nav-item">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#loe-conn-sent" type="button" data-tab="sent">
                 <?php echo esc_html__('Đã gửi', 'lvt-online-exam'); ?>
-                <span class="badge text-bg-secondary ms-1 d-none" id="loe-conn-badge-sent">0</span>
+                <span class="loe-conn-tab-count" data-count-for="sent">(0)</span>
             </button>
         </li>
     </ul>

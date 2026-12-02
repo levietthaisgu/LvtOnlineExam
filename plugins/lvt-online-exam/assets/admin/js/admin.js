@@ -2621,20 +2621,19 @@
       el.textContent = total ? 'Trang ' + page + '/' + pages + ' · ' + total + ' mục' : '';
     }
 
+    function setTabCount(key, value) {
+      var el = root.querySelector('.loe-conn-tab-count[data-count-for="' + key + '"]');
+      if (el) el.textContent = '(' + (value || 0) + ')';
+    }
+
     function refreshBadge() {
       return api('/teacher/connections/badge').then(function (data) {
         root.querySelector('#loe-conn-stat-connected').textContent = data.connected || 0;
         root.querySelector('#loe-conn-stat-pending').textContent = data.pending_received || 0;
-        var br = root.querySelector('#loe-conn-badge-received');
-        var bs = root.querySelector('#loe-conn-badge-sent');
-        if (br) {
-          br.textContent = data.pending_received || 0;
-          br.classList.toggle('d-none', !(data.pending_received > 0));
-        }
-        if (bs) {
-          bs.textContent = data.pending_sent || 0;
-          bs.classList.toggle('d-none', !(data.pending_sent > 0));
-        }
+        setTabCount('discover', data.discover || 0);
+        setTabCount('connected', data.connected || 0);
+        setTabCount('received', data.pending_received || 0);
+        setTabCount('sent', data.pending_sent || 0);
         // Menu badge if present
         var menuBadge = document.querySelector('#adminmenu a[href*="page=lvt-online-exam-connections"] .awaiting-mod');
         if (!menuBadge && data.pending_received > 0) {
