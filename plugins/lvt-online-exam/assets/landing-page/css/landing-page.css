@@ -9,6 +9,7 @@
   margin: 0;
   color: var(--loe-lp-ink);
   font-family: var(--loe-lp-font);
+  font-size: 0.9375rem;
   background:
     radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, var(--loe-lp-primary) 18%, white), transparent 60%),
     radial-gradient(900px 420px at 100% 0%, color-mix(in srgb, var(--loe-lp-secondary) 14%, white), transparent 55%),
@@ -45,7 +46,7 @@
 }
 
 .loe-lp-container {
-  width: min(100% - 2.5rem, var(--loe-lp-container));
+  width: min(100% - 2.5rem, var(--loe-lp-container, 1280px));
   margin-inline: auto;
 }
 
@@ -71,7 +72,7 @@
   font-weight: 700;
   font-size: 0.95rem;
   border: 1px solid transparent;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, background-image 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .loe-lp-btn:hover {
@@ -83,31 +84,78 @@
   font-size: 1rem;
 }
 
-.loe-lp-btn--primary {
+/* Beat `.loe-lp a { color: inherit }` (0,1,1) so primary text stays white. */
+.loe-lp a.loe-lp-btn--primary,
+.loe-lp button.loe-lp-btn--primary,
+.loe-lp .loe-lp-btn--primary {
   background: linear-gradient(135deg, var(--loe-lp-primary), var(--loe-lp-secondary));
+  background-color: var(--loe-lp-primary);
   color: #fff;
   box-shadow: 0 10px 24px color-mix(in srgb, var(--loe-lp-primary) 35%, transparent);
 }
 
-.loe-lp-btn--outline {
+.loe-lp a.loe-lp-btn--primary:hover,
+.loe-lp a.loe-lp-btn--primary:focus-visible,
+.loe-lp button.loe-lp-btn--primary:hover,
+.loe-lp button.loe-lp-btn--primary:focus-visible,
+.loe-lp .loe-lp-btn--primary:hover,
+.loe-lp .loe-lp-btn--primary:focus-visible {
+  background: #fff;
+  background-image: none;
+  color: var(--loe-lp-secondary);
+  border-color: color-mix(in srgb, var(--loe-lp-primary) 55%, white);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--loe-lp-primary) 22%, transparent);
+}
+
+.loe-lp a.loe-lp-btn--outline,
+.loe-lp .loe-lp-btn--outline {
   background: rgba(255, 255, 255, 0.7);
   border-color: color-mix(in srgb, var(--loe-lp-primary) 35%, white);
   color: var(--loe-lp-secondary);
 }
 
-.loe-lp-btn--ghost {
+.loe-lp a.loe-lp-btn--outline:hover,
+.loe-lp a.loe-lp-btn--outline:focus-visible,
+.loe-lp .loe-lp-btn--outline:hover,
+.loe-lp .loe-lp-btn--outline:focus-visible {
+  background: linear-gradient(135deg, var(--loe-lp-primary), var(--loe-lp-secondary));
+  background-color: var(--loe-lp-primary);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--loe-lp-primary) 35%, transparent);
+}
+
+.loe-lp a.loe-lp-btn--ghost,
+.loe-lp .loe-lp-btn--ghost {
   background: transparent;
   color: inherit;
 }
 
-.loe-lp-btn--light {
+.loe-lp a.loe-lp-btn--ghost:hover,
+.loe-lp a.loe-lp-btn--ghost:focus-visible,
+.loe-lp .loe-lp-btn--ghost:hover,
+.loe-lp .loe-lp-btn--ghost:focus-visible {
+  background: color-mix(in srgb, var(--loe-lp-primary) 10%, transparent);
+  color: var(--loe-lp-primary);
+}
+
+.loe-lp a.loe-lp-btn--light,
+.loe-lp .loe-lp-btn--light,
+.loe-lp-cta .loe-lp-btn--light {
   background: #fff;
   color: #0a4f8a;
 }
 
-.loe-lp-cta .loe-lp-btn--light {
-  color: #0a4f8a;
-  background: #fff;
+.loe-lp a.loe-lp-btn--light:hover,
+.loe-lp a.loe-lp-btn--light:focus-visible,
+.loe-lp .loe-lp-btn--light:hover,
+.loe-lp .loe-lp-btn--light:focus-visible,
+.loe-lp-cta .loe-lp-btn--light:hover,
+.loe-lp-cta .loe-lp-btn--light:focus-visible {
+  background: color-mix(in srgb, var(--loe-lp-secondary) 92%, black);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 12px 28px rgba(11, 31, 51, 0.22);
 }
 
 /* Header */
@@ -139,7 +187,7 @@
   gap: 0.7rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 
 .loe-lp-brand__mark {
@@ -265,11 +313,11 @@
 
 .loe-lp-hero__title {
   margin: 0 0 1rem;
-  font-size: clamp(2rem, 4.4vw, 3.35rem);
-  line-height: 1.12;
+  font-size: clamp(1.7rem, 3.6vw, 2.75rem);
+  line-height: 1.15;
   letter-spacing: -0.03em;
   font-weight: 800;
-  max-width: 16ch;
+  max-width: 18ch;
 }
 
 .loe-lp-hero--center .loe-lp-hero__title {
@@ -278,8 +326,8 @@
 
 .loe-lp-hero__desc {
   color: var(--loe-lp-muted);
-  font-size: 1.08rem;
-  max-width: 42ch;
+  font-size: 0.98rem;
+  max-width: 46ch;
   margin-bottom: 1.6rem;
 }
 
@@ -375,7 +423,7 @@
 
 .loe-lp-section__head h2 {
   margin: 0 0 0.7rem;
-  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
   letter-spacing: -0.03em;
   font-weight: 800;
 }
@@ -383,7 +431,7 @@
 .loe-lp-section__head p {
   margin: 0;
   color: var(--loe-lp-muted);
-  font-size: 1.05rem;
+  font-size: 0.95rem;
 }
 
 .loe-lp-benefits {
@@ -617,7 +665,7 @@
 
 .loe-lp-library__copy h2 {
   margin: 0 0 0.8rem;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
   letter-spacing: -0.03em;
   font-weight: 800;
 }
@@ -647,7 +695,7 @@
 
 .loe-lp-library__card h3 {
   margin: 0 0 0.6rem;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   letter-spacing: -0.02em;
 }
 
@@ -675,7 +723,7 @@
 
 .loe-lp-cta__copy h2 {
   margin: 0 0 0.75rem;
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-size: clamp(1.45rem, 2.6vw, 2.05rem);
   letter-spacing: -0.03em;
   font-weight: 800;
 }
@@ -683,7 +731,7 @@
 .loe-lp-cta__desc {
   margin-bottom: 1.5rem;
   opacity: 0.92;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   max-width: 36ch;
 }
 

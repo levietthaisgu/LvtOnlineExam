@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
                 <div class="col-md-3"><label class="form-label"><?php echo esc_html__('Trạng thái', 'lvt-online-exam'); ?></label>
                     <select class="form-select" id="loe-sa-teacher-status"><option value=""><?php echo esc_html__('Tất cả', 'lvt-online-exam'); ?></option><option value="active"><?php echo esc_html__('Active', 'lvt-online-exam'); ?></option><option value="suspended"><?php echo esc_html__('Suspended', 'lvt-online-exam'); ?></option><option value="archived"><?php echo esc_html__('Archived', 'lvt-online-exam'); ?></option></select>
                 </div>
-                <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit"><?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button></div>
+                <div class="col-auto"><button class="btn btn-success loe-btn-filter" type="submit"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button></div>
             </form>
         </div></div>
         <div id="loe-alert" class="alert d-none" role="alert"></div>

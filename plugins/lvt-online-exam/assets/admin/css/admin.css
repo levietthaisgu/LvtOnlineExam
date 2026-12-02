@@ -19,6 +19,11 @@
   font-weight: 500;
 }
 
+/* Status / type badges stay readable in zebra tables */
+.loe-admin .loe-badge {
+  letter-spacing: 0.01em;
+}
+
 .loe-admin dt {
   white-space: nowrap;
 }
@@ -123,4 +128,206 @@ body.modal-open .modal-backdrop {
   overflow: auto;
   font-size: 0.85rem;
   white-space: pre-wrap;
+}
+
+.loe-admin .loe-conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.loe-admin .loe-conn-card {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.85rem;
+  padding: 1.15rem 1rem 1rem;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.loe-admin .loe-conn-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.loe-admin .loe-conn-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  object-fit: cover;
+  margin: 0 auto 0.75rem;
+  display: block;
+  background: #e9ecef;
+}
+
+.loe-admin .loe-conn-card h3 {
+  font-size: 1rem;
+  margin: 0 0 0.2rem;
+}
+
+.loe-admin .loe-conn-card .meta {
+  color: #6c757d;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.loe-admin .loe-conn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.loe-admin .loe-conn-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #6c757d;
+  padding: 2rem 1rem;
+  border: 1px dashed #dee2e6;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.loe-admin .loe-conn-tab-count {
+  color: #6c757d;
+  font-weight: 500;
+  margin-left: 0.15rem;
+}
+
+.loe-admin .nav-link.active .loe-conn-tab-count {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* List grid conventions — see docs/ui/list-grid-conventions.md */
+.loe-admin .loe-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.loe-admin .loe-list-toolbar--bottom {
+  margin-top: 0.75rem;
+}
+
+.loe-admin .loe-grid-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.loe-admin .loe-grid {
+  width: 100%;
+  min-width: 720px;
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.loe-admin .loe-grid thead th {
+  background: #e8eef5;
+  color: #0b1f33;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid #cfd8e3;
+  white-space: nowrap;
+  vertical-align: middle;
+  padding: 0.7rem 0.85rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.loe-admin .loe-grid tbody td {
+  white-space: nowrap;
+  vertical-align: middle;
+  padding: 0.65rem 0.85rem;
+  border-color: #edf1f5;
+}
+
+.loe-admin .loe-grid tbody tr:nth-child(odd) > * {
+  background-color: #fff;
+  --bs-table-bg-type: #fff;
+}
+
+.loe-admin .loe-grid tbody tr:nth-child(even) > * {
+  background-color: #f5f8fb;
+  --bs-table-bg-type: #f5f8fb;
+}
+
+.loe-admin .loe-grid tbody tr:hover > * {
+  background-color: #eef5ff;
+  --bs-table-bg-type: #eef5ff;
+}
+
+.loe-admin .loe-grid .loe-grid-stt {
+  width: 3.25rem;
+  text-align: center;
+}
+
+.loe-admin .loe-grid .loe-grid-actions {
+  min-width: 11rem;
+}
+
+.loe-admin .loe-grid .loe-grid-clip {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loe-admin .loe-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.loe-admin .loe-sortable::after {
+  content: " ↕";
+  opacity: 0.45;
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1;
+  margin-left: 0.2rem;
+  vertical-align: -0.05em;
+}
+
+.loe-admin .loe-sortable.is-asc::after {
+  content: " ↑";
+  opacity: 0.95;
+}
+
+.loe-admin .loe-sortable.is-desc::after {
+  content: " ↓";
+  opacity: 0.95;
+}
+
+.loe-admin .loe-grid .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 782px) {
+  .loe-admin .loe-grid {
+    min-width: 640px;
+  }
+}
+
+/* Filter / search submit — see AGENTS.md */
+.loe-admin .loe-btn-filter {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  padding-inline: 0.9rem;
+}
+
+.loe-admin .loe-btn-filter .dashicons {
+  width: 1.1rem;
+  height: 1.1rem;
+  font-size: 1.1rem;
+  line-height: 1.1rem;
+  margin-top: 0;
 }

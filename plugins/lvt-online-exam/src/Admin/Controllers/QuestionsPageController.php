@@ -20,6 +20,6 @@ final class QuestionsPageController
             return;
         }
 
-        echo '<div class="wrap"><h1>Questions</h1></div>';
+        echo '<div class="wrap"><h1>' . esc_html__('Câu hỏi', 'lvt-online-exam') . '</h1></div>';
     }
 }

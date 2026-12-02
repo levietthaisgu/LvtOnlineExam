@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
                 <option value="approved"><?php echo esc_html__('Đã duyệt', 'lvt-online-exam'); ?></option>
                 <option value="rejected"><?php echo esc_html__('Từ chối', 'lvt-online-exam'); ?></option>
             </select>
-            <button type="submit" class="btn btn-sm btn-outline-secondary"><?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
+            <button type="submit" class="btn btn-sm btn-success loe-btn-filter"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
         </form>
     </div>
     <div id="loe-reg-alert" class="alert d-none" role="alert"></div>

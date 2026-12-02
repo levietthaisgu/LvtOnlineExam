@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 <div class="wrap loe-admin" data-loe-page="import-export">
     <div class="container-fluid py-3">
         <div class="mb-4">
-            <h1 class="h3 mb-1"><?php echo esc_html__('Import / Export', 'lvt-online-exam'); ?></h1>
+            <h1 class="h3 mb-1"><?php echo esc_html__('Nhập / Xuất', 'lvt-online-exam'); ?></h1>
             <p class="text-muted mb-0"><?php echo esc_html__('Nhập học sinh & câu hỏi CSV; xuất kết quả đề thi. (CSV UTF-8, không cần Composer.)', 'lvt-online-exam'); ?></p>
         </div>
 

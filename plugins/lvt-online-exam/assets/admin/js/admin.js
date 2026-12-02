@@ -80,13 +80,246 @@
     return d.innerHTML;
   }
 
+  function loeVisibilityLabel(value) {
+    var key = String(value || 'private').toLowerCase();
+    if (key === 'public') return 'Công khai';
+    if (key === 'private') return 'Riêng tư';
+    return value || 'Riêng tư';
+  }
+
+  function loeModerationLabel(value) {
+    var key = String(value || '').toLowerCase();
+    var map = {
+      none: '',
+      pending: 'Chờ duyệt',
+      approved: 'Đã duyệt',
+      rejected: 'Từ chối',
+      hidden: 'Đã ẩn'
+    };
+    return map.hasOwnProperty(key) ? map[key] : value || '';
+  }
+
+  function loeShareStatusLabel(visibility, moderation) {
+    var vis = loeVisibilityLabel(visibility);
+    var mod = loeModerationLabel(moderation);
+    if (!mod || String(moderation || '').toLowerCase() === 'none') return vis;
+    return vis + '/' + mod;
+  }
+
+  function loeLeadStatusLabel(value) {
+    var key = String(value || '').toLowerCase();
+    var map = {
+      pending: 'Chờ duyệt',
+      approved: 'Đã duyệt',
+      rejected: 'Từ chối'
+    };
+    return map[key] || value || '';
+  }
+
+  /** Colored status / type badges — see AGENTS.md */
+  function loeBadge(label, tone, extraClass) {
+    var t = tone || 'secondary';
+    return (
+      '<span class="badge text-bg-' +
+      t +
+      ' loe-badge' +
+      (extraClass ? ' ' + extraClass : '') +
+      '">' +
+      esc(label == null ? '' : label) +
+      '</span>'
+    );
+  }
+
+  function loeStatusTone(status) {
+    var key = String(status || '').toLowerCase();
+    var map = {
+      active: 'success',
+      archived: 'secondary',
+      inactive: 'secondary',
+      suspended: 'danger',
+      draft: 'secondary',
+      published: 'success',
+      closed: 'warning',
+      pending: 'warning',
+      approved: 'success',
+      rejected: 'danger',
+      hidden: 'dark',
+      in_progress: 'info',
+      submitted: 'primary',
+      graded: 'success',
+      expired: 'secondary',
+      partial: 'warning',
+      final: 'success',
+      success: 'success',
+      failed: 'danger'
+    };
+    return map[key] || 'secondary';
+  }
+
+  function loeVisibilityTone(value) {
+    return String(value || 'private').toLowerCase() === 'public' ? 'info' : 'secondary';
+  }
+
+  function loeModerationTone(value) {
+    var key = String(value || '').toLowerCase();
+    if (key === 'approved') return 'success';
+    if (key === 'pending') return 'warning';
+    if (key === 'rejected') return 'danger';
+    if (key === 'hidden') return 'dark';
+    return 'secondary';
+  }
+
+  function loeTypeTone(type) {
+    var key = String(type || '').toLowerCase();
+    var map = {
+      multiple: 'primary',
+      multi: 'info',
+      true_false: 'success',
+      fill: 'warning',
+      essay: 'danger'
+    };
+    return map[key] || 'secondary';
+  }
+
+  function loeTypeLabel(type) {
+    var key = String(type || '');
+    var map = {
+      multiple: 'Trắc nghiệm',
+      multi: 'Nhiều đáp án',
+      true_false: 'Đúng / Sai',
+      fill: 'Điền khuyết',
+      essay: 'Tự luận'
+    };
+    return map[key] || type || '';
+  }
+
+  function loeStatusBadge(status, label) {
+    var text = label != null ? label : status;
+    return loeBadge(text, loeStatusTone(status));
+  }
+
+  function loeTypeBadge(type, label) {
+    var text = label != null ? label : loeTypeLabel(type);
+    return loeBadge(text, loeTypeTone(type));
+  }
+
+  function loeShareStatusBadge(visibility, moderation) {
+    var html = loeBadge(loeVisibilityLabel(visibility), loeVisibilityTone(visibility));
+    var modKey = String(moderation || '').toLowerCase();
+    // Teacher list: do not show "Chờ duyệt" — only outcome statuses.
+    if (modKey === 'pending' || modKey === 'none' || !modKey) {
+      return html;
+    }
+    var modLabel = loeModerationLabel(moderation);
+    if (modLabel) {
+      html += ' ' + loeBadge(modLabel, loeModerationTone(moderation));
+    }
+    return html;
+  }
+
+  function loeStt(page, perPage, index) {
+    return (Math.max(1, page) - 1) * Math.max(1, perPage) + index + 1;
+  }
+
+  function loeActionBtns(opts) {
+    opts = opts || {};
+    var html = '';
+    if (opts.copy !== false) {
+      html += '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-copy">Copy</button>';
+    }
+    if (opts.edit !== false) {
+      html += '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>';
+    }
+    if (opts.del !== false) {
+      html += '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>';
+    }
+    return html;
+  }
+
+  function loeInitSortable(table) {
+    if (!table || table.getAttribute('data-loe-sort-bound')) return;
+    table.setAttribute('data-loe-sort-bound', '1');
+    var thead = table.querySelector('thead');
+    if (!thead) return;
+    thead.addEventListener('click', function (e) {
+      var th = e.target.closest('th.loe-sortable');
+      if (!th || !table.contains(th)) return;
+      var key = th.getAttribute('data-sort') || '';
+      if (!key) return;
+      var tbody = table.querySelector('tbody');
+      if (!tbody) return;
+      var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-id]'));
+      if (!rows.length) return;
+      var asc = !th.classList.contains('is-asc');
+      thead.querySelectorAll('.loe-sortable').forEach(function (el) {
+        el.classList.remove('is-asc', 'is-desc');
+      });
+      th.classList.add(asc ? 'is-asc' : 'is-desc');
+      var idx = Array.prototype.indexOf.call(th.parentNode.children, th);
+      rows.sort(function (a, b) {
+        var av = (a.children[idx] && (a.children[idx].getAttribute('data-sort-value') || a.children[idx].textContent)) || '';
+        var bv = (b.children[idx] && (b.children[idx].getAttribute('data-sort-value') || b.children[idx].textContent)) || '';
+        av = String(av).trim().toLowerCase();
+        bv = String(bv).trim().toLowerCase();
+        var an = parseFloat(av.replace(/,/g, ''));
+        var bn = parseFloat(bv.replace(/,/g, ''));
+        var cmp;
+        if (!isNaN(an) && !isNaN(bn) && /^-?\d/.test(av) && /^-?\d/.test(bv)) {
+          cmp = an - bn;
+        } else {
+          cmp = av.localeCompare(bv, 'vi', { numeric: true, sensitivity: 'base' });
+        }
+        return asc ? cmp : -cmp;
+      });
+      rows.forEach(function (row) {
+        tbody.appendChild(row);
+      });
+      // Refresh STT after sort within page
+      var sttIdx = 0;
+      Array.prototype.forEach.call(tbody.querySelectorAll('tr[data-id]'), function (row) {
+        var cell = row.querySelector('td.loe-grid-stt');
+        if (cell) {
+          var base = parseInt(table.getAttribute('data-loe-stt-base') || '1', 10) || 1;
+          cell.textContent = String(base + sttIdx);
+          sttIdx += 1;
+        }
+      });
+    });
+  }
+
+  function loeMirrorToolbar(root) {
+    if (!root) return;
+    var top = root.querySelector('.loe-list-toolbar--top');
+    var bottom = root.querySelector('.loe-list-toolbar--bottom');
+    if (!top || !bottom) return;
+    bottom.innerHTML = top.innerHTML;
+    Array.prototype.forEach.call(bottom.querySelectorAll('[id]'), function (el) {
+      el.removeAttribute('id');
+    });
+    bottom.querySelectorAll('button, a.btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        var label = (btn.textContent || '').trim();
+        var match = Array.prototype.find.call(top.querySelectorAll('button, a.btn'), function (t) {
+          return (t.textContent || '').trim() === label;
+        });
+        if (match) {
+          e.preventDefault();
+          match.click();
+        }
+      });
+    });
+  }
+
   function initClasses(root) {
     var state = { page: 1, perPage: 20, search: '', status: '', total: 0 };
     var rows = root.querySelector('#loe-class-rows');
+    var table = root.querySelector('#loe-class-table');
     var meta = root.querySelector('#loe-class-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-class-modal');
     var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
 
     function load() {
       hideAlert(alertEl);
@@ -102,33 +335,47 @@
       api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có lớp nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có lớp nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
+                var statusLabel = item.status === 'archived' ? 'Đã lưu trữ' : 'Đang hoạt động';
                 return (
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.name) +
+                  '">' +
                   esc(item.name) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.code || '') +
+                  '">' +
                   esc(item.code || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.academic_year || '') +
+                  '">' +
                   esc(item.academic_year || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.student_count) +
+                  '">' +
                   esc(item.student_count) +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(item.status === 'archived' ? 'Đã lưu trữ' : 'Đang hoạt động') +
-                  '</span></td>' +
+                  '<td data-sort-value="' +
+                  esc(statusLabel) +
+                  '">' +
+                  loeStatusBadge(item.status === 'archived' ? 'archived' : 'active', statusLabel) +
+                  '</td>' +
                   '<td class="text-end">' +
-                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  loeActionBtns() +
                   '</td></tr>'
                 );
               })
@@ -187,6 +434,25 @@
           showAlert(alertEl, err.message, 'danger');
         });
       }
+      if (btn.classList.contains('loe-copy')) {
+        api('/classes/' + id)
+          .then(function (item) {
+            var payload = {
+              name: (item.name || 'Lớp') + ' (copy)',
+              code: item.code ? String(item.code) + '-copy' : '',
+              academic_year: item.academic_year || '',
+              status: item.status || 'active'
+            };
+            return api('/classes', { method: 'POST', body: JSON.stringify(payload) });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy lớp.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
       if (btn.classList.contains('loe-del')) {
         if (!window.confirm('Xóa lớp #' + id + '?')) return;
         api('/classes/' + id, { method: 'DELETE' })
@@ -229,12 +495,15 @@
   function initStudents(root) {
     var state = { page: 1, perPage: 20, search: '', classId: '', total: 0, classes: [] };
     var rows = root.querySelector('#loe-student-rows');
+    var table = root.querySelector('#loe-student-table');
     var meta = root.querySelector('#loe-student-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-student-modal');
     var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
     var filterSelect = root.querySelector('#loe-student-class-filter');
     var formSelect = root.querySelector('#loe-student-class');
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
 
     function className(id) {
       var found = state.classes.find(function (c) {
@@ -275,11 +544,12 @@
       api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có học sinh nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có học sinh nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
                 var classesLabel = (item.class_ids || [])
                   .map(function (cid) {
                     return esc(className(cid));
@@ -289,24 +559,36 @@
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.full_name) +
+                  '">' +
                   esc(item.full_name) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.student_code || '') +
+                  '">' +
                   esc(item.student_code || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.email || '') +
+                  '">' +
                   esc(item.email || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.phone || '') +
+                  '">' +
                   esc(item.phone || '—') +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(classesLabel || '') +
+                  '">' +
                   (classesLabel || '—') +
                   '</td>' +
                   '<td class="text-end">' +
-                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  loeActionBtns() +
                   '</td></tr>'
                 );
               })
@@ -369,6 +651,34 @@
         api('/students/' + id).then(openForm).catch(function (err) {
           showAlert(alertEl, err.message, 'danger');
         });
+      }
+      if (btn.classList.contains('loe-copy')) {
+        api('/students/' + id)
+          .then(function (item) {
+            var payload = {
+              full_name: (item.full_name || 'Học sinh') + ' (copy)',
+              student_code: item.student_code ? String(item.student_code) + '-copy' : '',
+              email: item.email || '',
+              phone: item.phone || ''
+            };
+            return api('/students', { method: 'POST', body: JSON.stringify(payload) }).then(function (created) {
+              var classId = item.class_ids && item.class_ids[0] ? item.class_ids[0] : null;
+              if (!classId || !created || !created.id) return created;
+              return api('/classes/' + classId + '/students', {
+                method: 'POST',
+                body: JSON.stringify({ student_id: Number(created.id) })
+              }).then(function () {
+                return created;
+              });
+            });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy học sinh.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
       }
       if (btn.classList.contains('loe-del')) {
         if (!window.confirm('Xóa học sinh #' + id + '?')) return;
@@ -471,7 +781,7 @@
         state.subjects = data.items || [];
         root.querySelector('#loe-subject-meta').textContent = 'Tổng ' + (data.total || 0);
         if (!state.subjects.length) {
-          subjectRows.innerHTML = '<tr><td colspan="4" class="text-muted">Chưa có môn nào.</td></tr>';
+          subjectRows.innerHTML = '<tr><td colspan="5" class="text-muted">Chưa có môn nào.</td></tr>';
           return;
         }
         subjectRows.innerHTML = state.subjects
@@ -491,6 +801,12 @@
               '</td>' +
               '<td>' +
               esc(item.topic_count) +
+              '</td>' +
+              '<td>' +
+              loeStatusBadge(
+                item.status === 'archived' ? 'archived' : 'active',
+                item.status === 'archived' ? 'Đã lưu trữ' : 'Đang hoạt động'
+              ) +
               '</td>' +
               '<td class="text-end">' +
               '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
@@ -717,6 +1033,7 @@
       topics: []
     };
     var rows = root.querySelector('#loe-question-rows');
+    var table = root.querySelector('#loe-question-table');
     var meta = root.querySelector('#loe-question-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-question-modal');
@@ -727,6 +1044,8 @@
     var optionsList = root.querySelector('#loe-options-list');
     var optionsPanel = root.querySelector('#loe-options-panel');
     var fillPanel = root.querySelector('#loe-fill-settings');
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
 
     var typeLabels = {
       multiple: 'Trắc nghiệm 1 đáp án',
@@ -869,43 +1188,55 @@
       return api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có câu hỏi nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có câu hỏi nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
                 var stem = item.stem.length > 80 ? item.stem.slice(0, 80) + '…' : item.stem;
+                var typeLabel = typeLabels[item.type] || item.type;
+                var subj = subjectName(item.subject_id);
                 return (
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.stem) +
+                  '">' +
                   esc(stem) +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(typeLabels[item.type] || item.type) +
-                  '</span></td>' +
-                  '<td>' +
-                  esc(subjectName(item.subject_id)) +
+                  '<td data-sort-value="' +
+                  esc(typeLabel) +
+                  '">' +
+                  loeTypeBadge(item.type, typeLabel) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(subj) +
+                  '">' +
+                  esc(subj) +
+                  '</td>' +
+                  '<td data-sort-value="' +
+                  esc(item.default_score) +
+                  '">' +
                   esc(item.default_score) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.option_count) +
+                  '">' +
                   esc(item.option_count) +
                   '</td>' +
                   '<td class="text-end text-nowrap">' +
-                  '<span class="badge text-bg-light border me-1">' +
-                  esc(item.visibility || 'private') +
-                  (item.moderation_status && item.moderation_status !== 'none'
-                    ? '/' + item.moderation_status
-                    : '') +
+                  '<span class="me-1">' +
+                  loeShareStatusBadge(item.visibility, item.moderation_status) +
                   '</span>' +
                   '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-share">' +
                   (item.visibility === 'public' ? 'Riêng tư' : 'Công khai') +
                   '</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
-                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  loeActionBtns() +
                   '</td></tr>'
                 );
               })
@@ -1011,6 +1342,37 @@
             showAlert(alertEl, err.message, 'danger');
           });
       }
+      if (btn.classList.contains('loe-copy')) {
+        api('/questions/' + id)
+          .then(function (item) {
+            var payload = {
+              stem: (item.stem || 'Câu hỏi') + ' (copy)',
+              type: item.type,
+              subject_id: item.subject_id || null,
+              topic_id: item.topic_id || null,
+              default_score: item.default_score,
+              difficulty: item.difficulty || '',
+              status: item.status || 'active',
+              explanation: item.explanation || '',
+              settings: item.settings || {},
+              options: (item.options || []).map(function (opt) {
+                return {
+                  label: opt.label || '',
+                  content: opt.content || '',
+                  is_correct: !!opt.is_correct
+                };
+              })
+            };
+            return api('/questions', { method: 'POST', body: JSON.stringify(payload) });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy câu hỏi.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
       if (btn.classList.contains('loe-share')) {
         var makePublic = btn.textContent.indexOf('Công khai') !== -1;
         if (!window.confirm(makePublic ? 'Đưa câu hỏi lên thư viện công khai?' : 'Chuyển về riêng tư?')) return;
@@ -1103,6 +1465,9 @@
       selectedIds: []
     };
     var rows = root.querySelector('#loe-exam-rows');
+    var table = root.querySelector('#loe-exam-table');
+    loeInitSortable(table);
+    loeMirrorToolbar(root);
     var meta = root.querySelector('#loe-exam-meta');
     var alertEl = root.querySelector('#loe-alert');
     var modalEl = root.querySelector('#loe-exam-modal');
@@ -1146,9 +1511,9 @@
             '"' +
             checked +
             ' />' +
-            '<span><span class="badge text-bg-light border me-1">' +
-            esc(typeLabels[q.type] || q.type) +
-            '</span>' +
+            '<span>' +
+            loeTypeBadge(q.type, typeLabels[q.type] || q.type) +
+            ' ' +
             esc(stem) +
             ' <span class="text-muted">(' +
             esc(q.default_score) +
@@ -1196,32 +1561,47 @@
       return api(q)
         .then(function (data) {
           state.total = data.total || 0;
+          if (table) table.setAttribute('data-loe-stt-base', String(loeStt(state.page, state.perPage, 0)));
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có đề thi nào.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Chưa có đề thi nào.</td></tr>';
           } else {
             rows.innerHTML = data.items
-              .map(function (item) {
+              .map(function (item, index) {
+                var statusLabel = statusLabels[item.status] || item.status;
                 return (
                   '<tr data-id="' +
                   item.id +
                   '">' +
-                  '<td>' +
+                  '<td class="loe-grid-stt">' +
+                  loeStt(state.page, state.perPage, index) +
+                  '</td>' +
+                  '<td class="loe-grid-clip" data-sort-value="' +
+                  esc(item.title) +
+                  '">' +
                   esc(item.title) +
                   '</td>' +
-                  '<td><code>' +
+                  '<td data-sort-value="' +
+                  esc(item.public_slug) +
+                  '"><code>' +
                   esc(item.public_slug) +
                   '</code><div class="small"><a href="' +
                   esc((window.loeAdmin && loeAdmin.siteUrl ? loeAdmin.siteUrl.replace(/\/$/, '') : '') + '/loe/exam/' + item.public_slug) +
                   '" target="_blank" rel="noopener">Link HS</a></div></td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.question_count) +
+                  '">' +
                   esc(item.question_count) +
                   '</td>' +
-                  '<td>' +
+                  '<td data-sort-value="' +
+                  esc(item.total_score) +
+                  '">' +
                   esc(item.total_score) +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(statusLabels[item.status] || item.status) +
-                  '</span></td>' +
+                  '<td data-sort-value="' +
+                  esc(statusLabel) +
+                  '">' +
+                  loeStatusBadge(item.status, statusLabel) +
+                  '</td>' +
                   '<td class="text-end text-nowrap">' +
                   '<a class="btn btn-sm btn-outline-secondary me-1" href="admin.php?page=lvt-online-exam-grading&amp;exam_id=' +
                   item.id +
@@ -1229,6 +1609,7 @@
                   '<a class="btn btn-sm btn-outline-info me-1" href="admin.php?page=lvt-online-exam-analytics&amp;exam_id=' +
                   item.id +
                   '">TK</a>' +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-copy">Copy</button>' +
                   '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
                   (item.status === 'draft'
                     ? '<button type="button" class="btn btn-sm btn-outline-success me-1 loe-publish">Xuất bản</button>'
@@ -1321,6 +1702,43 @@
       if (btn.classList.contains('loe-edit')) {
         api('/exams/' + id)
           .then(openForm)
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-copy')) {
+        api('/exams/' + id)
+          .then(function (item) {
+            var payload = {
+              title: (item.title || 'Đề thi') + ' (copy)',
+              description: item.description || '',
+              subject_id: item.subject_id || null,
+              duration_minutes: item.duration_minutes || null,
+              pass_score: item.pass_score,
+              shuffle_questions: !!item.shuffle_questions,
+              shuffle_options: !!item.shuffle_options,
+              question_ids: (item.questions || []).map(function (q) {
+                return q.question_id;
+              })
+            };
+            var classId =
+              item.assignments && item.assignments.length && item.assignments[0].class_id
+                ? item.assignments[0].class_id
+                : null;
+            return api('/exams', { method: 'POST', body: JSON.stringify(payload) }).then(function (exam) {
+              if (!classId || !exam || !exam.id) return exam;
+              return api('/exams/' + exam.id + '/assignments', {
+                method: 'POST',
+                body: JSON.stringify({ class_id: Number(classId) })
+              }).then(function () {
+                return exam;
+              });
+            });
+          })
+          .then(function () {
+            showAlert(alertEl, 'Đã copy đề thi.', 'success');
+            load();
+          })
           .catch(function (err) {
             showAlert(alertEl, err.message, 'danger');
           });
@@ -1544,15 +1962,14 @@
                   '<br/>' +
                   esc(item.student_class_label || '—') +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(statusLabels[item.status] || item.status) +
-                  '</span>' +
+                  '<td>' +
+                  loeStatusBadge(item.status, statusLabels[item.status] || item.status) +
                   (item.result
-                    ? ' <span class="badge text-bg-' +
-                      (item.result.status === 'final' ? 'success' : 'warning') +
-                      '">' +
-                      esc(resultLabels[item.result.status] || item.result.status) +
-                      '</span>'
+                    ? ' ' +
+                      loeStatusBadge(
+                        item.result.status,
+                        resultLabels[item.result.status] || item.result.status
+                      )
                     : '') +
                   '</td>' +
                   '<td>' +
@@ -1676,11 +2093,11 @@
             '<div class="d-flex justify-content-between gap-2 mb-2">' +
             '<div><span class="badge text-bg-secondary me-1">#' +
             (idx + 1) +
-            '</span><span class="badge text-bg-light border me-1">' +
-            esc(typeLabels[q.type] || q.type) +
-            '</span>' +
+            '</span> ' +
+            loeTypeBadge(q.type, typeLabels[q.type] || q.type) +
+            ' ' +
             (q.auto_graded ? '<span class="badge text-bg-info">Auto</span>' : '') +
-            (pending ? '<span class="badge text-bg-warning">Chờ chấm</span>' : '') +
+            (pending ? ' <span class="badge text-bg-warning">Chờ chấm</span>' : '') +
             '</div><div class="small fw-semibold">' +
             scoreLine +
             '</div></div>' +
@@ -1896,9 +2313,9 @@
             return (
               '<tr><td><div class="fw-semibold small">' +
               esc(q.stem || '—') +
-              '</div></td><td><span class="badge text-bg-light border">' +
-              esc(typeLabels[q.type] || q.type) +
-              '</span></td><td>' +
+              '</div></td><td>' +
+              loeTypeBadge(q.type, typeLabels[q.type] || q.type) +
+              '</td><td>' +
               esc(q.attempts) +
               '</td><td>' +
               esc(q.correct) +
@@ -2001,9 +2418,9 @@
                 esc(item.type) +
                 '</td><td class="small">' +
                 esc(item.filename || '—') +
-                '</td><td><span class="badge text-bg-light border">' +
-                esc(statusVi[item.status] || item.status) +
-                '</span></td><td class="small">' +
+                '</td><td>' +
+                loeStatusBadge(item.status, statusVi[item.status] || item.status) +
+                '</td><td class="small">' +
                 esc(summary) +
                 '</td></tr>'
               );
@@ -2123,8 +2540,8 @@
           ['Đang hoạt động', s.teachers_active],
           ['Bị khóa', s.teachers_suspended],
           ['Câu hỏi', s.questions_total],
-          ['Private', s.questions_private],
-          ['Public', s.questions_public],
+          ['Riêng tư', s.questions_private],
+          ['Công khai', s.questions_public],
           ['Chờ duyệt', s.questions_pending],
           ['Đề thi', s.exams_total],
           ['Lượt làm', s.attempts_total]
@@ -2185,9 +2602,12 @@
                   esc(item.username) +
                   '</td><td>' +
                   esc(item.email) +
-                  '</td><td><span class="badge text-bg-light border">' +
-                  esc(item.status) +
-                  '</span></td><td class="small">Lớp ' +
+                  '</td><td>' +
+                  loeStatusBadge(
+                    item.status,
+                    item.status === 'active' ? 'Đang hoạt động' : item.status === 'suspended' ? 'Đã khóa' : item.status
+                  ) +
+                  '</td><td class="small">Lớp ' +
                   esc(st.classes) +
                   ' · HS ' +
                   esc(st.students) +
@@ -2326,11 +2746,16 @@
                   '</td><td>' +
                   esc(item.teacher_name || item.teacher_id) +
                   '</td><td>' +
-                  esc(item.type) +
+                  loeTypeBadge(item.type) +
                   '</td><td>' +
-                  esc(item.visibility) +
+                  loeBadge(loeVisibilityLabel(item.visibility), loeVisibilityTone(item.visibility)) +
                   '</td><td>' +
-                  esc(item.moderation_status) +
+                  (loeModerationLabel(item.moderation_status)
+                    ? loeBadge(
+                        loeModerationLabel(item.moderation_status),
+                        loeModerationTone(item.moderation_status)
+                      )
+                    : '—') +
                   '</td><td class="text-end text-nowrap">' +
                   (item.moderation_status === 'pending'
                     ? '<button type="button" class="btn btn-sm btn-success me-1 loe-approve">Duyệt</button><button type="button" class="btn btn-sm btn-outline-danger me-1 loe-reject">Từ chối</button>'
@@ -2379,7 +2804,9 @@
             ? 'hidden'
             : '';
       if (!decision) return;
-      if (!window.confirm('Xác nhận ' + decision + ' câu #' + id + '?')) return;
+      var decisionLabel =
+        decision === 'approved' ? 'duyệt' : decision === 'rejected' ? 'từ chối' : decision === 'hidden' ? 'ẩn' : decision;
+      if (!window.confirm('Xác nhận ' + decisionLabel + ' câu #' + id + '?')) return;
       api('/sa/questions/' + id + '/moderate', {
         method: 'POST',
         body: JSON.stringify({ decision: decision })
@@ -2481,7 +2908,7 @@
                   '</td><td>' +
                   esc(item.teacher_name || '—') +
                   '</td><td>' +
-                  esc(item.type) +
+                  loeTypeBadge(item.type) +
                   '</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary loe-preview">Xem</button></td></tr>'
                 );
               })
@@ -2575,7 +3002,344 @@
     if (page === 'sa-activity') initSaActivity(root);
     if (page === 'sa-settings') initSaSettings(root);
     if (page === 'sa-registrations') initSaRegistrations(root);
+    if (page === 'connections') initConnections(root);
   });
+
+  function initConnections(root) {
+    var alertEl = root.querySelector('#loe-conn-alert');
+    var state = {
+      discover: { page: 1, q: '', total: 0 },
+      connected: { page: 1, q: '', total: 0 },
+      disconnectId: null
+    };
+    var perPage = 12;
+    var disconnectModalEl = root.querySelector('#loe-conn-disconnect-modal');
+    var disconnectModal = disconnectModalEl && window.bootstrap ? new window.bootstrap.Modal(disconnectModalEl) : null;
+
+    function cardHtml(item, actionsHtml) {
+      return (
+        '<article class="loe-conn-card" data-id="' +
+        item.id +
+        '">' +
+        '<img class="loe-conn-avatar" src="' +
+        esc(item.avatar_url || '') +
+        '" alt="" />' +
+        '<h3>' +
+        esc(item.display_name || '') +
+        '</h3>' +
+        '<div class="meta">@' +
+        esc(item.username || '') +
+        ' · ' +
+        esc(item.role_label || 'Giáo viên') +
+        '</div>' +
+        '<div class="loe-conn-actions">' +
+        actionsHtml +
+        '</div></article>'
+      );
+    }
+
+    function emptyHtml(msg) {
+      return '<div class="loe-conn-empty">' + esc(msg) + '</div>';
+    }
+
+    function setMeta(el, page, total) {
+      if (!el) return;
+      var pages = Math.max(1, Math.ceil(total / perPage));
+      el.textContent = total ? 'Trang ' + page + '/' + pages + ' · ' + total + ' mục' : '';
+    }
+
+    function setTabCount(key, value) {
+      var el = root.querySelector('.loe-conn-tab-count[data-count-for="' + key + '"]');
+      if (el) el.textContent = '(' + (value || 0) + ')';
+    }
+
+    function refreshBadge() {
+      return api('/teacher/connections/badge').then(function (data) {
+        root.querySelector('#loe-conn-stat-connected').textContent = data.connected || 0;
+        root.querySelector('#loe-conn-stat-pending').textContent = data.pending_received || 0;
+        setTabCount('discover', data.discover || 0);
+        setTabCount('connected', data.connected || 0);
+        setTabCount('received', data.pending_received || 0);
+        setTabCount('sent', data.pending_sent || 0);
+        // Menu badge if present
+        var menuBadge = document.querySelector('#adminmenu a[href*="page=lvt-online-exam-connections"] .awaiting-mod');
+        if (!menuBadge && data.pending_received > 0) {
+          var link = document.querySelector('#adminmenu a[href*="page=lvt-online-exam-connections"]');
+          if (link) {
+            var span = document.createElement('span');
+            span.className = 'awaiting-mod update-plugins count-' + data.pending_received;
+            span.innerHTML = '<span class="pending-count" aria-hidden="true">' + data.pending_received + '</span>';
+            link.appendChild(span);
+          }
+        } else if (menuBadge) {
+          if (data.pending_received > 0) {
+            menuBadge.className = 'awaiting-mod update-plugins count-' + data.pending_received;
+            var inner = menuBadge.querySelector('.pending-count');
+            if (inner) inner.textContent = data.pending_received;
+          } else {
+            menuBadge.remove();
+          }
+        }
+      });
+    }
+
+    function loadDiscover() {
+      var grid = root.querySelector('#loe-conn-discover-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      var q = encodeURIComponent(state.discover.q || '');
+      api('/teacher/connections/discover?page=' + state.discover.page + '&per_page=' + perPage + '&search=' + q)
+        .then(function (data) {
+          state.discover.total = data.total || 0;
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Không còn giáo viên phù hợp để kết nối.');
+          } else {
+            grid.innerHTML = items
+              .map(function (item) {
+                return cardHtml(
+                  item,
+                  '<button type="button" class="btn btn-sm btn-primary" data-connect="' + item.id + '">+ Kết bạn</button>'
+                );
+              })
+              .join('');
+          }
+          setMeta(root.querySelector('#loe-conn-discover-meta'), state.discover.page, state.discover.total);
+          root.querySelector('#loe-conn-discover-prev').disabled = state.discover.page <= 1;
+          root.querySelector('#loe-conn-discover-next').disabled =
+            state.discover.page * perPage >= state.discover.total;
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    function loadConnected() {
+      var grid = root.querySelector('#loe-conn-connected-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      var q = encodeURIComponent(state.connected.q || '');
+      api('/teacher/connections?page=' + state.connected.page + '&per_page=' + perPage + '&search=' + q)
+        .then(function (data) {
+          state.connected.total = data.total || 0;
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Chưa có giáo viên nào trong danh sách kết nối.');
+          } else {
+            grid.innerHTML = items
+              .map(function (item) {
+                return cardHtml(
+                  item,
+                  '<button type="button" class="btn btn-sm btn-outline-danger" data-disconnect="' +
+                    item.connection_id +
+                    '">Hủy kết nối</button>'
+                );
+              })
+              .join('');
+          }
+          setMeta(root.querySelector('#loe-conn-connected-meta'), state.connected.page, state.connected.total);
+          root.querySelector('#loe-conn-connected-prev').disabled = state.connected.page <= 1;
+          root.querySelector('#loe-conn-connected-next').disabled =
+            state.connected.page * perPage >= state.connected.total;
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    function loadReceived() {
+      var grid = root.querySelector('#loe-conn-received-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      api('/teacher/connection-requests/received?per_page=48')
+        .then(function (data) {
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Không có lời mời nào đang chờ.');
+            return;
+          }
+          grid.innerHTML = items
+            .map(function (item) {
+              return cardHtml(
+                item,
+                '<button type="button" class="btn btn-sm btn-success" data-accept="' +
+                  item.request_id +
+                  '">Chấp nhận</button>' +
+                  '<button type="button" class="btn btn-sm btn-outline-secondary" data-reject="' +
+                  item.request_id +
+                  '">Từ chối</button>'
+              );
+            })
+            .join('');
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+        });
+    }
+
+    function loadSent() {
+      var grid = root.querySelector('#loe-conn-sent-grid');
+      grid.innerHTML = emptyHtml('Đang tải…');
+      api('/teacher/connection-requests/sent?per_page=48')
+        .then(function (data) {
+          var items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = emptyHtml('Bạn chưa gửi lời mời nào đang chờ.');
+            return;
+          }
+          grid.innerHTML = items
+            .map(function (item) {
+              return cardHtml(
+                item,
+                '<span class="badge text-bg-warning align-self-center">Đang chờ</span>' +
+                  '<button type="button" class="btn btn-sm btn-outline-danger" data-cancel="' +
+                  item.request_id +
+                  '">Hủy yêu cầu</button>'
+              );
+            })
+            .join('');
+        })
+        .catch(function (err) {
+          grid.innerHTML = emptyHtml(err.message);
+        });
+    }
+
+    function reloadAll() {
+      refreshBadge();
+      loadDiscover();
+      loadConnected();
+      loadReceived();
+      loadSent();
+    }
+
+    root.querySelector('#loe-conn-discover-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.discover.q = root.querySelector('#loe-conn-discover-q').value.trim();
+      state.discover.page = 1;
+      loadDiscover();
+    });
+    root.querySelector('#loe-conn-connected-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.connected.q = root.querySelector('#loe-conn-connected-q').value.trim();
+      state.connected.page = 1;
+      loadConnected();
+    });
+    root.querySelector('#loe-conn-discover-prev').addEventListener('click', function () {
+      if (state.discover.page > 1) {
+        state.discover.page -= 1;
+        loadDiscover();
+      }
+    });
+    root.querySelector('#loe-conn-discover-next').addEventListener('click', function () {
+      if (state.discover.page * perPage < state.discover.total) {
+        state.discover.page += 1;
+        loadDiscover();
+      }
+    });
+    root.querySelector('#loe-conn-connected-prev').addEventListener('click', function () {
+      if (state.connected.page > 1) {
+        state.connected.page -= 1;
+        loadConnected();
+      }
+    });
+    root.querySelector('#loe-conn-connected-next').addEventListener('click', function () {
+      if (state.connected.page * perPage < state.connected.total) {
+        state.connected.page += 1;
+        loadConnected();
+      }
+    });
+
+    root.addEventListener('click', function (e) {
+      var connect = e.target.closest('[data-connect]');
+      var cancel = e.target.closest('[data-cancel]');
+      var accept = e.target.closest('[data-accept]');
+      var reject = e.target.closest('[data-reject]');
+      var disconnect = e.target.closest('[data-disconnect]');
+      if (connect) {
+        var btn = connect;
+        btn.disabled = true;
+        api('/teacher/connection-requests', {
+          method: 'POST',
+          body: JSON.stringify({ receiver_teacher_id: parseInt(btn.getAttribute('data-connect'), 10) })
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã gửi lời mời kết bạn.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (cancel) {
+        if (!window.confirm('Hủy lời mời đã gửi?')) return;
+        api('/teacher/connection-requests/' + cancel.getAttribute('data-cancel'), { method: 'DELETE' })
+          .then(function () {
+            showAlert(alertEl, 'Đã hủy lời mời.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (accept) {
+        api('/teacher/connection-requests/' + accept.getAttribute('data-accept') + '/accept', {
+          method: 'POST',
+          body: JSON.stringify({})
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã chấp nhận kết nối.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (reject) {
+        api('/teacher/connection-requests/' + reject.getAttribute('data-reject') + '/reject', {
+          method: 'POST',
+          body: JSON.stringify({})
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã từ chối lời mời.', 'success');
+            reloadAll();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (disconnect) {
+        state.disconnectId = parseInt(disconnect.getAttribute('data-disconnect'), 10);
+        if (disconnectModal) disconnectModal.show();
+      }
+    });
+
+    root.querySelector('#loe-conn-disconnect-confirm').addEventListener('click', function () {
+      if (!state.disconnectId) return;
+      api('/teacher/connections/' + state.disconnectId, { method: 'DELETE' })
+        .then(function () {
+          if (disconnectModal) disconnectModal.hide();
+          state.disconnectId = null;
+          showAlert(alertEl, 'Đã hủy kết nối.', 'success');
+          reloadAll();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    root.querySelectorAll('#loe-conn-tabs [data-tab]').forEach(function (btn) {
+      btn.addEventListener('shown.bs.tab', function () {
+        var tab = btn.getAttribute('data-tab');
+        if (tab === 'discover') loadDiscover();
+        if (tab === 'connected') loadConnected();
+        if (tab === 'received') loadReceived();
+        if (tab === 'sent') loadSent();
+        refreshBadge();
+      });
+    });
+
+    reloadAll();
+  }
 
   function initSaRegistrations(root) {
     var rows = root.querySelector('#loe-reg-rows');
@@ -2618,11 +3382,9 @@
                 esc(item.email || '—') +
                 '</td><td class="small">' +
                 esc(item.message || '—') +
-                '</td><td><span class="badge text-bg-' +
-                (item.status === 'approved' ? 'success' : item.status === 'rejected' ? 'secondary' : 'warning') +
-                '">' +
-                esc(item.status) +
-                '</span></td><td class="small">' +
+                '</td><td>' +
+                loeStatusBadge(item.status, loeLeadStatusLabel(item.status)) +
+                '</td><td class="small">' +
                 esc(item.created_at || '') +
                 '</td><td class="text-end">' +
                 actions +

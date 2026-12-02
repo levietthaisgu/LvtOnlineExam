@@ -20,6 +20,6 @@ final class ImportExportPageController
             return;
         }
 
-        echo '<div class="wrap"><h1>Import / Export</h1></div>';
+        echo '<div class="wrap"><h1>' . esc_html__('Nhập / Xuất', 'lvt-online-exam') . '</h1></div>';
     }
 }

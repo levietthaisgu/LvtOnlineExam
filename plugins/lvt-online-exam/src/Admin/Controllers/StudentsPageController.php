@@ -20,6 +20,6 @@ final class StudentsPageController
             return;
         }
 
-        echo '<div class="wrap"><h1>Students</h1></div>';
+        echo '<div class="wrap"><h1>' . esc_html__('Học sinh', 'lvt-online-exam') . '</h1></div>';
     }
 }

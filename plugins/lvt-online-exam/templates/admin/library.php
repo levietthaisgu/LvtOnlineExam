@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
             <form class="row g-2 align-items-end" id="loe-lib-filters">
                 <div class="col-md-5"><input type="search" class="form-control" id="loe-lib-search" placeholder="<?php echo esc_attr__('Nội dung…', 'lvt-online-exam'); ?>" /></div>
                 <div class="col-md-3"><select class="form-select" id="loe-lib-type"><option value=""><?php echo esc_html__('Tất cả loại', 'lvt-online-exam'); ?></option><option value="multiple">multiple</option><option value="multi">multi</option><option value="true_false">true_false</option><option value="fill">fill</option><option value="essay">essay</option></select></div>
-                <div class="col-md-2"><button class="btn btn-primary w-100" type="submit"><?php echo esc_html__('Tìm', 'lvt-online-exam'); ?></button></div>
+                <div class="col-auto"><button class="btn btn-success loe-btn-filter" type="submit"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php echo esc_html__('Tìm', 'lvt-online-exam'); ?></button></div>
             </form>
         </div></div>
         <div id="loe-alert" class="alert d-none" role="alert"></div>

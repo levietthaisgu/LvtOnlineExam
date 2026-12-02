@@ -11,10 +11,12 @@ if (!defined('ABSPATH')) {
     <div class="container-fluid py-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
-                <h1 class="h3 mb-1"><?php echo esc_html__('Students', 'lvt-online-exam'); ?></h1>
+                <h1 class="h3 mb-1"><?php echo esc_html__('Học sinh', 'lvt-online-exam'); ?></h1>
                 <p class="text-muted mb-0"><?php echo esc_html__('Danh sách học sinh và gán vào lớp.', 'lvt-online-exam'); ?></p>
             </div>
-            <button type="button" class="btn btn-primary" id="loe-student-new"><?php echo esc_html__('Thêm học sinh', 'lvt-online-exam'); ?></button>
+            <div class="loe-list-toolbar loe-list-toolbar--top">
+                <button type="button" class="btn btn-primary" id="loe-student-new"><?php echo esc_html__('Thêm học sinh', 'lvt-online-exam'); ?></button>
+            </div>
         </div>
 
         <div class="card mb-3">
@@ -30,8 +32,11 @@ if (!defined('ABSPATH')) {
                             <option value=""><?php echo esc_html__('Tất cả lớp', 'lvt-online-exam'); ?></option>
                         </select>
                     </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-outline-secondary w-100"><?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-success loe-btn-filter">
+                            <span class="dashicons dashicons-search" aria-hidden="true"></span>
+                            <?php echo esc_html__('Lọc', 'lvt-online-exam'); ?>
+                        </button>
                     </div>
                 </form>
             </div>
@@ -40,20 +45,21 @@ if (!defined('ABSPATH')) {
         <div id="loe-alert" class="alert d-none" role="alert"></div>
 
         <div class="card">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
+            <div class="table-responsive loe-grid-wrap">
+                <table class="table loe-grid mb-0 align-middle" id="loe-student-table">
                     <thead>
                         <tr>
-                            <th><?php echo esc_html__('Họ tên', 'lvt-online-exam'); ?></th>
-                            <th><?php echo esc_html__('Mã HS', 'lvt-online-exam'); ?></th>
-                            <th><?php echo esc_html__('Email', 'lvt-online-exam'); ?></th>
-                            <th><?php echo esc_html__('SĐT', 'lvt-online-exam'); ?></th>
-                            <th><?php echo esc_html__('Lớp', 'lvt-online-exam'); ?></th>
-                            <th class="text-end"><?php echo esc_html__('Thao tác', 'lvt-online-exam'); ?></th>
+                            <th class="loe-grid-stt" scope="col"><?php echo esc_html__('STT', 'lvt-online-exam'); ?></th>
+                            <th class="loe-sortable" data-sort="name" scope="col"><?php echo esc_html__('Họ tên', 'lvt-online-exam'); ?></th>
+                            <th class="loe-sortable" data-sort="code" scope="col"><?php echo esc_html__('Mã HS', 'lvt-online-exam'); ?></th>
+                            <th class="loe-sortable" data-sort="email" scope="col"><?php echo esc_html__('Email', 'lvt-online-exam'); ?></th>
+                            <th class="loe-sortable" data-sort="phone" scope="col"><?php echo esc_html__('SĐT', 'lvt-online-exam'); ?></th>
+                            <th class="loe-sortable" data-sort="class" scope="col"><?php echo esc_html__('Lớp', 'lvt-online-exam'); ?></th>
+                            <th class="text-end loe-grid-actions" scope="col"><?php echo esc_html__('Thao tác', 'lvt-online-exam'); ?></th>
                         </tr>
                     </thead>
                     <tbody id="loe-student-rows">
-                        <tr><td colspan="6" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
+                        <tr><td colspan="7" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -65,6 +71,7 @@ if (!defined('ABSPATH')) {
                 </div>
             </div>
         </div>
+        <div class="loe-list-toolbar loe-list-toolbar--bottom" aria-label="<?php echo esc_attr__('Thao tác danh sách', 'lvt-online-exam'); ?>"></div>
     </div>
 
     <div class="modal fade" id="loe-student-modal" tabindex="-1" aria-hidden="true">

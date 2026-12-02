@@ -34,7 +34,7 @@ $seoDesc = (string) ($general['seo_description'] ?? '');
 $primary = (string) ($general['primary_color'] ?? '#0B6BCB');
 $secondary = (string) ($general['secondary_color'] ?? '#0A4F8A');
 $font = (string) ($general['font_family'] ?? 'Manrope');
-$container = (string) ($general['container_width'] ?? '1120px');
+$container = (string) ($general['container_width'] ?? '1280px');
 $faviconUrl = (string) ($general['favicon_url'] ?? '');
 $ogUrl = (string) ($general['og_image_url'] ?? '');
 

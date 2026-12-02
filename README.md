@@ -1,8 +1,8 @@
 # LvtOnlineExam
 
-Plugin WordPress **`lvt-online-exam`** — … → Super Admin + Public Library → **Landing Page CMS**.
+Plugin WordPress **`lvt-online-exam`** — … → Landing Page CMS → **Teacher Connections**.
 
-Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md)
+Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md) · Quy tắc agent: [`AGENTS.md`](AGENTS.md) · Lưới danh sách: [`docs/ui/list-grid-conventions.md`](docs/ui/list-grid-conventions.md)
 
 ## Quyết định đã chốt
 
@@ -24,8 +24,9 @@ bash scripts/cloud-start.sh
 | Teacher test | `teachera` / `TeacherA-2026` · `teacherb` / `TeacherB-2026` |
 | Plugin admin | Teacher: **LVT Online Exam** · SA: **LVT Super Admin** (tách menu) |
 | Landing Page | `/loe/` (có thể thay trang chủ) · SA: **Giao diện website** |
+| Teacher | **Kết nối giáo viên** — discover / invite / accept |
 | Student exam | `/loe/exam/{slug}` |
-| REST | `/landing`, `/sa/landing*`, `/sa/*`, `/library/questions`, … |
+| REST | `/teacher/connections*`, `/landing`, `/sa/*`, … |
 
 ```bash
 bash scripts/smoke.sh

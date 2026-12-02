@@ -68,6 +68,18 @@
         el.checked = !!g[el.name];
       } else if (el.type === 'color') {
         el.value = g[el.name] || '#000000';
+      } else if (el.tagName === 'SELECT' && el.name === 'container_width') {
+        var width = g.container_width != null ? String(g.container_width) : '1280px';
+        var has = Array.prototype.some.call(el.options, function (opt) {
+          return opt.value === width;
+        });
+        if (!has) {
+          var opt = document.createElement('option');
+          opt.value = width;
+          opt.textContent = width;
+          el.appendChild(opt);
+        }
+        el.value = width;
       } else {
         el.value = g[el.name] != null ? g[el.name] : '';
       }

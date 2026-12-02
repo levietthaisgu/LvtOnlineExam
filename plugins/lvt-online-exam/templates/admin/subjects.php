@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
     <div class="container-fluid py-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
-                <h1 class="h3 mb-1"><?php echo esc_html__('Subjects & Topics', 'lvt-online-exam'); ?></h1>
+                <h1 class="h3 mb-1"><?php echo esc_html__('Môn học', 'lvt-online-exam'); ?></h1>
                 <p class="text-muted mb-0"><?php echo esc_html__('Quản lý môn học và chủ đề cho ngân hàng câu hỏi.', 'lvt-online-exam'); ?></p>
             </div>
             <div class="d-flex gap-2">
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
                         <span><?php echo esc_html__('Môn học', 'lvt-online-exam'); ?></span>
                         <form class="d-flex gap-2" id="loe-subject-filters">
                             <input type="search" class="form-control form-control-sm" id="loe-subject-search" placeholder="<?php echo esc_attr__('Tìm môn…', 'lvt-online-exam'); ?>" />
-                            <button type="submit" class="btn btn-sm btn-outline-secondary"><?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
+                            <button type="submit" class="btn btn-sm btn-success loe-btn-filter"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
                         </form>
                     </div>
                     <div class="table-responsive">
@@ -39,11 +39,12 @@ if (!defined('ABSPATH')) {
                                     <th><?php echo esc_html__('Tên', 'lvt-online-exam'); ?></th>
                                     <th><?php echo esc_html__('Mã', 'lvt-online-exam'); ?></th>
                                     <th><?php echo esc_html__('Chủ đề', 'lvt-online-exam'); ?></th>
+                                    <th><?php echo esc_html__('Trạng thái', 'lvt-online-exam'); ?></th>
                                     <th class="text-end"></th>
                                 </tr>
                             </thead>
                             <tbody id="loe-subject-rows">
-                                <tr><td colspan="4" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
+                                <tr><td colspan="5" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
                             </tbody>
                         </table>
                     </div>
