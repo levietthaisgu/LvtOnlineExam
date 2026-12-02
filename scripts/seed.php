@@ -1,14 +1,9 @@
 <?php
 /**
- * Idempotent demo exams for the LVT theme.
+ * Idempotent demo exams as normal WordPress posts.
  *
  * Run with: wp eval-file /seed.php
  */
-
-if (!post_type_exists('de_thi')) {
-    fwrite(STDERR, "Post type de_thi is not registered. Activate the lvt-exam theme first.\n");
-    exit(1);
-}
 
 $exams = array(
     array(
@@ -17,6 +12,7 @@ $exams = array(
         'subject' => 'Toán',
         'minutes' => 15,
         'excerpt' => 'Ba câu rút gọn: đạo hàm, giới hạn và logarit.',
+        'content' => "Đây là bài viết WordPress thông thường. Form trắc nghiệm bên dưới do plugin <strong>LVT Đề thi mẫu</strong> gắn vào.",
         'questions' => array(
             array(
                 'prompt' => 'Đạo hàm của f(x) = x² là hàm nào?',
@@ -41,6 +37,7 @@ $exams = array(
         'subject' => 'Tiếng Anh',
         'minutes' => 10,
         'excerpt' => 'Ba câu rút gọn về giới từ, từ vựng và đồng nghĩa.',
+        'content' => 'Bài viết mẫu dùng cấu trúc post mặc định của WordPress.',
         'questions' => array(
             array(
                 'prompt' => 'She has lived here ___ 2019.',
@@ -65,6 +62,7 @@ $exams = array(
         'subject' => 'Lịch sử',
         'minutes' => 10,
         'excerpt' => 'Ba mốc thời gian trong chương trình lịch sử phổ thông.',
+        'content' => 'Nội dung bài viết nằm trong bảng posts như mọi bài WordPress khác.',
         'questions' => array(
             array(
                 'prompt' => 'Chiến thắng Điện Biên Phủ diễn ra năm nào?',
@@ -85,23 +83,41 @@ $exams = array(
     ),
 );
 
+// Remove the earlier custom-post-type demos if they still exist.
+$legacy = get_posts(
+    array(
+        'post_type' => 'de_thi',
+        'post_status' => 'any',
+        'numberposts' => -1,
+        'fields' => 'ids',
+    )
+);
+foreach ($legacy as $legacy_id) {
+    wp_delete_post((int) $legacy_id, true);
+}
+
+$hello = get_page_by_path('hello-world', OBJECT, 'post');
+if ($hello instanceof WP_Post) {
+    wp_delete_post($hello->ID, true);
+}
+
 foreach ($exams as $exam) {
     $existing = get_posts(
         array(
             'name' => $exam['slug'],
-            'post_type' => 'de_thi',
+            'post_type' => 'post',
             'post_status' => 'any',
             'numberposts' => 1,
         )
     );
 
     $postarr = array(
-        'post_type' => 'de_thi',
+        'post_type' => 'post',
         'post_status' => 'publish',
         'post_title' => $exam['title'],
         'post_name' => $exam['slug'],
         'post_excerpt' => $exam['excerpt'],
-        'post_content' => $exam['excerpt'],
+        'post_content' => $exam['content'],
     );
 
     if ($existing) {
@@ -114,15 +130,16 @@ foreach ($exams as $exam) {
         exit(1);
     }
 
-    update_post_meta($post_id, 'mon', $exam['subject']);
-    update_post_meta($post_id, 'thoi_gian', (string) $exam['minutes']);
-    update_post_meta($post_id, 'so_cau', (string) count($exam['questions']));
+    update_post_meta($post_id, 'lvt_mon', $exam['subject']);
+    update_post_meta($post_id, 'lvt_thoi_gian', (string) $exam['minutes']);
+    update_post_meta($post_id, 'lvt_so_cau', (string) count($exam['questions']));
     update_post_meta(
         $post_id,
-        'cau_hoi',
+        'lvt_cau_hoi',
         wp_json_encode($exam['questions'], JSON_UNESCAPED_UNICODE)
     );
 }
 
 update_option('blogdescription', 'Demo WordPress cho kỳ thi trực tuyến');
-echo "Seeded " . count($exams) . " exams.\n";
+update_option('show_on_front', 'posts');
+echo "Seeded " . count($exams) . " normal posts.\n";

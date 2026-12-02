@@ -54,15 +54,27 @@ if ! wp core is-installed >/dev/null 2>&1; then
     --skip-email
 fi
 
-wp theme activate lvt-exam
+# Keep WordPress's bundled theme and extend with a plugin.
+wp theme activate twentytwentyfive
+wp plugin activate lvt-exam
+if wp theme is-installed lvt-exam >/dev/null 2>&1; then
+  wp theme delete lvt-exam || true
+fi
+wp user update demo --display_name="Demo LVT" >/dev/null || true
+wp user meta update 1 first_name Demo >/dev/null || true
+wp user meta update 1 last_name LVT >/dev/null || true
+
 wp rewrite structure '/%postname%/' --hard
 wp eval-file /seed.php
 wp option update timezone_string Asia/Ho_Chi_Minh >/dev/null
 wp language core install vi || true
 wp site switch-language vi || true
 
+tmp_home="$(mktemp)"
+trap 'rm -f "${tmp_home}"' EXIT
 for _ in $(seq 1 30); do
-  if curl -fsS http://127.0.0.1:8080/ | grep -q "LVT Thi trực tuyến"; then
+  if curl -fsS http://127.0.0.1:8080/ -o "${tmp_home}" \
+    && grep -q "LVT Thi trực tuyến" "${tmp_home}"; then
     echo "WordPress demo is ready at http://127.0.0.1:8080/"
     exit 0
   fi
