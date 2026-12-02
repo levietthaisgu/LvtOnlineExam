@@ -71,7 +71,7 @@
   font-weight: 700;
   font-size: 0.95rem;
   border: 1px solid transparent;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, background-image 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .loe-lp-btn:hover {
@@ -83,31 +83,78 @@
   font-size: 1rem;
 }
 
-.loe-lp-btn--primary {
+/* Beat `.loe-lp a { color: inherit }` (0,1,1) so primary text stays white. */
+.loe-lp a.loe-lp-btn--primary,
+.loe-lp button.loe-lp-btn--primary,
+.loe-lp .loe-lp-btn--primary {
   background: linear-gradient(135deg, var(--loe-lp-primary), var(--loe-lp-secondary));
+  background-color: var(--loe-lp-primary);
   color: #fff;
   box-shadow: 0 10px 24px color-mix(in srgb, var(--loe-lp-primary) 35%, transparent);
 }
 
-.loe-lp-btn--outline {
+.loe-lp a.loe-lp-btn--primary:hover,
+.loe-lp a.loe-lp-btn--primary:focus-visible,
+.loe-lp button.loe-lp-btn--primary:hover,
+.loe-lp button.loe-lp-btn--primary:focus-visible,
+.loe-lp .loe-lp-btn--primary:hover,
+.loe-lp .loe-lp-btn--primary:focus-visible {
+  background: #fff;
+  background-image: none;
+  color: var(--loe-lp-secondary);
+  border-color: color-mix(in srgb, var(--loe-lp-primary) 55%, white);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--loe-lp-primary) 22%, transparent);
+}
+
+.loe-lp a.loe-lp-btn--outline,
+.loe-lp .loe-lp-btn--outline {
   background: rgba(255, 255, 255, 0.7);
   border-color: color-mix(in srgb, var(--loe-lp-primary) 35%, white);
   color: var(--loe-lp-secondary);
 }
 
-.loe-lp-btn--ghost {
+.loe-lp a.loe-lp-btn--outline:hover,
+.loe-lp a.loe-lp-btn--outline:focus-visible,
+.loe-lp .loe-lp-btn--outline:hover,
+.loe-lp .loe-lp-btn--outline:focus-visible {
+  background: linear-gradient(135deg, var(--loe-lp-primary), var(--loe-lp-secondary));
+  background-color: var(--loe-lp-primary);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--loe-lp-primary) 35%, transparent);
+}
+
+.loe-lp a.loe-lp-btn--ghost,
+.loe-lp .loe-lp-btn--ghost {
   background: transparent;
   color: inherit;
 }
 
-.loe-lp-btn--light {
+.loe-lp a.loe-lp-btn--ghost:hover,
+.loe-lp a.loe-lp-btn--ghost:focus-visible,
+.loe-lp .loe-lp-btn--ghost:hover,
+.loe-lp .loe-lp-btn--ghost:focus-visible {
+  background: color-mix(in srgb, var(--loe-lp-primary) 10%, transparent);
+  color: var(--loe-lp-primary);
+}
+
+.loe-lp a.loe-lp-btn--light,
+.loe-lp .loe-lp-btn--light,
+.loe-lp-cta .loe-lp-btn--light {
   background: #fff;
   color: #0a4f8a;
 }
 
-.loe-lp-cta .loe-lp-btn--light {
-  color: #0a4f8a;
-  background: #fff;
+.loe-lp a.loe-lp-btn--light:hover,
+.loe-lp a.loe-lp-btn--light:focus-visible,
+.loe-lp .loe-lp-btn--light:hover,
+.loe-lp .loe-lp-btn--light:focus-visible,
+.loe-lp-cta .loe-lp-btn--light:hover,
+.loe-lp-cta .loe-lp-btn--light:focus-visible {
+  background: color-mix(in srgb, var(--loe-lp-secondary) 92%, black);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 12px 28px rgba(11, 31, 51, 0.22);
 }
 
 /* Header */
