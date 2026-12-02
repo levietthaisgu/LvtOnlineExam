@@ -254,9 +254,11 @@ final class LandingValidator
             'heading' => sanitize_text_field((string) ($in['heading'] ?? $defaults['heading'])),
             'description' => $this->kses((string) ($in['description'] ?? $defaults['description'])),
             'button_text' => sanitize_text_field((string) ($in['button_text'] ?? '')),
-            'button_url' => $this->url((string) ($in['button_url'] ?? ''), (string) ($defaults['button_url'] ?? '')),
+            'button_url' => $this->url((string) ($in['button_url'] ?? ''), (string) ($defaults['button_url'] ?? '#loe-cta')),
             'bg_color' => $this->color((string) ($in['bg_color'] ?? $defaults['bg_color']), (string) $defaults['bg_color']),
             'bg_image_id' => $this->attachmentId($in['bg_image_id'] ?? 0),
+            'form_enabled' => !isset($in['form_enabled']) ? !empty($defaults['form_enabled'] ?? true) : !empty($in['form_enabled']),
+            'form_title' => sanitize_text_field((string) ($in['form_title'] ?? ($defaults['form_title'] ?? 'Đăng ký giáo viên'))),
         );
     }
 

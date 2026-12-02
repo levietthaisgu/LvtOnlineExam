@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LVT Online Exam
  * Description: Tổ chức kiểm tra trực tuyến — Landing Page + Super Admin CMS.
- * Version: 1.1.0-landing
+ * Version: 1.1.1-registration
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * Author: LVT
@@ -16,8 +16,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LOE_VERSION', '1.1.0-landing');
-define('LOE_DB_VERSION', 2);
+define('LOE_VERSION', '1.1.1-registration');
+define('LOE_DB_VERSION', 3);
 define('LOE_PLUGIN_FILE', __FILE__);
 define('LOE_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LOE_PLUGIN_URL', plugin_dir_url(__FILE__));

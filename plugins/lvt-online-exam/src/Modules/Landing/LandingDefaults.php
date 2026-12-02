@@ -14,8 +14,8 @@ final class LandingDefaults
      */
     public static function payload(): array
     {
-        $login = function_exists('wp_login_url') ? wp_login_url() : '/wp-login.php';
-        $register = function_exists('wp_registration_url') ? wp_registration_url() : $login;
+        $login = function_exists('wp_login_url') ? wp_login_url(admin_url()) : '/wp-login.php';
+        $register = '#loe-cta';
 
         return array(
             'general' => array(
@@ -116,9 +116,11 @@ final class LandingDefaults
                     'heading' => 'Sẵn sàng tổ chức kỳ thi tiếp theo?',
                     'description' => 'Đăng ký ngay để tạo ngân hàng câu hỏi và giao đề thi chỉ trong vài phút.',
                     'button_text' => 'Đăng ký giáo viên',
-                    'button_url' => $register,
+                    'button_url' => '#loe-cta',
                     'bg_color' => '#0B6BCB',
                     'bg_image_id' => 0,
+                    'form_enabled' => true,
+                    'form_title' => 'Đăng ký giáo viên',
                 )),
                 self::section('footer', 'Footer', 80, true, array(
                     'logo_id' => 0,

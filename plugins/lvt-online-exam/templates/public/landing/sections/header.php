@@ -44,10 +44,16 @@ if ($text !== '') {
                 <?php endforeach; ?>
             </ul>
             <div class="loe-lp-nav__actions">
-                <a class="loe-lp-btn loe-lp-btn--ghost" href="<?php echo esc_url((string) ($content['login_url'] ?? '#')); ?>">
+                <?php
+                $loginUrl = trim((string) ($content['login_url'] ?? ''));
+                if ($loginUrl === '' || str_starts_with($loginUrl, '#')) {
+                    $loginUrl = wp_login_url(admin_url());
+                }
+                ?>
+                <a class="loe-lp-btn loe-lp-btn--ghost" href="<?php echo esc_url($loginUrl); ?>">
                     <?php echo esc_html((string) ($content['login_text'] ?? __('Đăng nhập', 'lvt-online-exam'))); ?>
                 </a>
-                <a class="loe-lp-btn loe-lp-btn--primary" href="<?php echo esc_url((string) ($content['register_url'] ?? '#')); ?>">
+                <a class="loe-lp-btn loe-lp-btn--primary" href="#loe-cta">
                     <?php echo esc_html((string) ($content['register_text'] ?? __('Đăng ký', 'lvt-online-exam'))); ?>
                 </a>
             </div>

@@ -19,6 +19,7 @@ if (defined('LOE_KEEP_DATA') && LOE_KEEP_DATA) {
 global $wpdb;
 
 $tables = array(
+    'loe_registration_leads',
     'loe_import_logs',
     'loe_activity_logs',
     'loe_results',

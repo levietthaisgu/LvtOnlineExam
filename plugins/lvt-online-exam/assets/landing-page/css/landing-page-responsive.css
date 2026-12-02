@@ -10,7 +10,8 @@
   .loe-lp-hero__grid,
   .loe-lp-workflow__layout,
   .loe-lp-library__grid,
-  .loe-lp-footer__grid {
+  .loe-lp-footer__grid,
+  .loe-lp-cta__grid {
     grid-template-columns: 1fr;
   }
 

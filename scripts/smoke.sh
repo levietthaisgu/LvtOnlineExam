@@ -18,8 +18,8 @@ python3 - <<PY
 import json, pathlib
 data=json.loads(pathlib.Path("$tmp/health.json").read_text())
 assert data.get("ok") is True, data
-assert data.get("tables_total") == 16, data
-assert data.get("tables_ok") == 16, data
+assert data.get("tables_total") == 17, data
+assert data.get("tables_ok") == 17, data
 assert data.get("plugin") == "lvt-online-exam", data
 print("health ok", data["db_version"])
 PY
@@ -799,6 +799,69 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: 
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
   -X POST "$base/wp-json/loe/v1/sa/landing/publish" -d '{}' -o /dev/null
 echo "landing reset+republish defaults ok"
+
+# Public registration lead → SA list/approve/reject
+curl -fsSL "$base/loe/" -o "$tmp/landing_reg.html"
+grep -q 'id="loe-lp-register-form"' "$tmp/landing_reg.html"
+grep -q 'href="#loe-cta"' "$tmp/landing_reg.html"
+grep -q 'wp-login.php' "$tmp/landing_reg.html"
+
+uniq_reg="R${RANDOM}${RANDOM}"
+curl -fsS -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/landing/register" \
+  -d "{\"full_name\":\"Smoke Teacher ${uniq_reg}\",\"phone\":\"0901${RANDOM}\",\"email\":\"smoke-reg-${uniq_reg}@example.com\",\"message\":\"Xin duyet tai khoan\"}" \
+  -o "$tmp/reg_submit.json"
+reg_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/reg_submit.json").read_text())
+assert data.get("ok") is True, data
+assert int(data.get("id") or 0) > 0, data
+print(data["id"])
+PY
+)"
+echo "registration submit ok ${reg_id}"
+
+# Missing required fields
+http_bad="$(curl -sS -o "$tmp/reg_bad.json" -w '%{http_code}' -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/landing/register" -d '{"full_name":"","phone":""}')"
+python3 - <<PY
+assert int("${http_bad}") == 400, ("${http_bad}", open("$tmp/reg_bad.json").read())
+print("registration validation ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/sa/registrations?status=pending" -o "$tmp/reg_list.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/reg_list.json").read_text())
+ids=[i["id"] for i in data.get("items", [])]
+assert ${reg_id} in ids, data
+print("registration list ok", data.get("total"))
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/sa/registrations/${reg_id}/approve" -d '{}' -o "$tmp/reg_approve.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/reg_approve.json").read_text())
+assert data.get("status") == "approved", data
+assert int(data.get("created_user_id") or 0) > 0, data
+print("registration approve ok", data["created_user_id"])
+PY
+
+# Teacher forbidden on registrations API
+http_reg_t="$(curl -sS -o "$tmp/reg_teacher_forbid.json" -w '%{http_code}' \
+  -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" \
+  "$base/wp-json/loe/v1/sa/registrations")"
+python3 - <<PY
+assert int("${http_reg_t}") in (401,403), ("${http_reg_t}", open("$tmp/reg_teacher_forbid.json").read()[:200])
+print("registration teacher forbidden ok", "${http_reg_t}")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-sa-registrations" -o "$tmp/sa_reg_page.html"
+grep -q 'data-loe-page="sa-registrations"' "$tmp/sa_reg_page.html"
+echo "registration admin ok"
 
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/questions/${pub_qid}" -o /dev/null || true

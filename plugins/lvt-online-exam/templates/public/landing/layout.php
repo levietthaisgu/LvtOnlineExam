@@ -56,7 +56,7 @@ if (!defined('ABSPATH')) {
         }
     </style>
 </head>
-<body class="loe-lp<?php echo $isPreview ? ' loe-lp--preview' : ''; ?>">
+<body class="loe-lp<?php echo $isPreview ? ' loe-lp--preview' : ''; ?>" data-loe-rest="<?php echo esc_url(rest_url('loe/v1')); ?>">
 <?php if ($isPreview) : ?>
     <div class="loe-lp-preview-banner" role="status"><?php echo esc_html__('Bản xem trước (Draft) — chỉ Super Admin thấy.', 'lvt-online-exam'); ?></div>
 <?php endif; ?>

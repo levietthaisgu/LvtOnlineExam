@@ -25,6 +25,7 @@ final class TableNames
     public const RESULTS = 'results';
     public const ACTIVITY_LOGS = 'activity_logs';
     public const IMPORT_LOGS = 'import_logs';
+    public const REGISTRATION_LEADS = 'registration_leads';
 
     /**
      * @return list<string>
@@ -48,6 +49,7 @@ final class TableNames
             self::RESULTS,
             self::ACTIVITY_LOGS,
             self::IMPORT_LOGS,
+            self::REGISTRATION_LEADS,
         );
     }
 

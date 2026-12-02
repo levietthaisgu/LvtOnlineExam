@@ -63,4 +63,57 @@
       el.classList.add('is-visible');
     });
   }
+
+  var form = document.getElementById('loe-lp-register-form');
+  var alertBox = document.getElementById('loe-lp-register-alert');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(form);
+      var payload = {
+        full_name: String(fd.get('full_name') || '').trim(),
+        phone: String(fd.get('phone') || '').trim(),
+        email: String(fd.get('email') || '').trim(),
+        message: String(fd.get('message') || '').trim(),
+        company: String(fd.get('company') || '').trim(),
+      };
+      if (!payload.full_name || !payload.phone) {
+        showRegAlert('Vui lòng nhập họ tên và số điện thoại.', false);
+        return;
+      }
+      var btn = form.querySelector('[type="submit"]');
+      if (btn) btn.disabled = true;
+      var restBase = (document.body.getAttribute('data-loe-rest') || '/wp-json/loe/v1').replace(/\/$/, '');
+      fetch(restBase + '/landing/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) {
+              throw new Error((data && data.message) || 'Không gửi được đăng ký.');
+            }
+            return data;
+          });
+        })
+        .then(function (data) {
+          showRegAlert((data && data.message) || 'Đã gửi đăng ký thành công.', true);
+          form.reset();
+        })
+        .catch(function (err) {
+          showRegAlert(err.message || 'Không gửi được đăng ký.', false);
+        })
+        .finally(function () {
+          if (btn) btn.disabled = false;
+        });
+    });
+  }
+
+  function showRegAlert(msg, ok) {
+    if (!alertBox) return;
+    alertBox.hidden = false;
+    alertBox.textContent = msg;
+    alertBox.className = 'loe-lp-register__alert ' + (ok ? 'is-ok' : 'is-err');
+  }
 })();
