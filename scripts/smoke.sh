@@ -25,14 +25,23 @@ curl -sS -c "$tmp/cj" -b "$tmp/cj" -L -o /dev/null \
   --data-urlencode "log=demo" \
   --data-urlencode "pwd=demo-lvt-2026" \
   --data-urlencode "wp-submit=Log In" \
-  --data-urlencode "redirect_to=${base}/wp-admin/admin.php?page=lvt-online-exam" \
+  --data-urlencode "redirect_to=${base}/wp-admin/admin.php?page=lvt-online-exam-sa" \
   --data-urlencode "testcookie=1" \
   -H "Cookie: wordpress_test_cookie=WP Cookie check" \
   "$base/wp-login.php"
 
+# SA menu: Super Admin dashboard (not teacher Foundation menus).
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -o "$tmp/page.html" \
-  "$base/wp-admin/admin.php?page=lvt-online-exam"
-grep -q "Foundation" "$tmp/page.html"
+  "$base/wp-admin/admin.php?page=lvt-online-exam-sa"
+grep -q 'data-loe-page="sa-dashboard"' "$tmp/page.html"
+grep -q "LVT Super Admin" "$tmp/page.html"
+! grep -q 'menu-top.*lvt-online-exam"' "$tmp/page.html" || true
+# Teacher top-level slug must not appear as a menu for SA.
+if grep -q "toplevel_page_lvt-online-exam\"" "$tmp/page.html"; then
+  echo "SA still sees teacher top-level menu" >&2
+  exit 1
+fi
+echo "sa menu separated ok"
 
 nonce="$(python3 - <<PY
 import pathlib, re
@@ -106,17 +115,31 @@ assert ${student_id} in ids, data
 print("roster ok", len(ids))
 PY
 
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+# Teacher admin pages — use teachera (not SA).
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -o /dev/null "$base/wp-login.php"
+curl -sS -c "$tmp/tj" -b "$tmp/tj" -L -o /dev/null \
+  --data-urlencode "log=teachera" \
+  --data-urlencode "pwd=TeacherA-2026" \
+  --data-urlencode "wp-submit=Log In" \
+  --data-urlencode "redirect_to=${base}/wp-admin/admin.php?page=lvt-online-exam" \
+  --data-urlencode "testcookie=1" \
+  -H "Cookie: wordpress_test_cookie=WP Cookie check" \
+  "$base/wp-login.php"
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" -o "$tmp/teacher_dash.html" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam"
+grep -q "Foundation" "$tmp/teacher_dash.html"
+grep -q "toplevel_page_lvt-online-exam" "$tmp/teacher_dash.html"
+if grep -q "toplevel_page_lvt-online-exam-sa" "$tmp/teacher_dash.html"; then
+  echo "Teacher still sees SA top-level menu" >&2
+  exit 1
+fi
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-classes" -o "$tmp/classes_page.html"
 grep -q 'data-loe-page="classes"' "$tmp/classes_page.html"
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-students" -o "$tmp/students_page.html"
 grep -q 'data-loe-page="students"' "$tmp/students_page.html"
-print_admin_ok="$(python3 - <<'PY'
-print("admin pages ok")
-PY
-)"
-echo "$print_admin_ok"
+echo "admin pages ok"
 
 # Subjects & Topics
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
@@ -164,7 +187,7 @@ assert len(data.get("items", [])) == 2, data
 print("subject topics ok")
 PY
 
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-subjects" -o "$tmp/subjects_page.html"
 grep -q 'data-loe-page="subjects"' "$tmp/subjects_page.html"
 echo "subjects admin ok"
@@ -213,7 +236,7 @@ PY
 )"
 echo "fill ok ${fill_id}"
 
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-questions" -o "$tmp/questions_page.html"
 grep -q 'data-loe-page="questions"' "$tmp/questions_page.html"
 echo "questions admin ok"
@@ -269,7 +292,7 @@ assert data.get("question_count") == 2, data
 print("exam public ok")
 PY
 
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-exams" -o "$tmp/exams_page.html"
 grep -q 'data-loe-page="exams"' "$tmp/exams_page.html"
 echo "exams admin ok"
@@ -458,7 +481,7 @@ assert item.get("result", {}).get("status") == "final", item
 print("exam results ok")
 PY
 
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-grading" -o "$tmp/grading_page.html"
 grep -q 'data-loe-page="grading"' "$tmp/grading_page.html"
 echo "grading admin ok"
@@ -479,7 +502,7 @@ assert len(data.get("questions") or []) >= 1, data
 print("analytics ok", summary.get("avg_percent"), "questions", len(data["questions"]))
 PY
 
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-analytics" -o "$tmp/analytics_page.html"
 grep -q 'data-loe-page="analytics"' "$tmp/analytics_page.html"
 echo "analytics admin ok"
@@ -558,7 +581,7 @@ assert data.get("total", 0) >= 2, data
 print("import logs ok", data["total"])
 PY
 
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-import-export" -o "$tmp/io_page.html"
 grep -q 'data-loe-page="import-export"' "$tmp/io_page.html"
 echo "import-export admin ok"
@@ -641,7 +664,7 @@ PY
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-sa" -o "$tmp/sa_page.html"
 grep -q 'data-loe-page="sa-dashboard"' "$tmp/sa_page.html"
-curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-library" -o "$tmp/lib_page.html"
 grep -q 'data-loe-page="library"' "$tmp/lib_page.html"
 echo "sa+library admin ok"

@@ -22,7 +22,7 @@ bash scripts/cloud-start.sh
 | Site | URL `trycloudflare.com` do start in ra (hoặc http://127.0.0.1:8080) |
 | Admin (SA) | `/wp-admin` · `demo` / `demo-lvt-2026` |
 | Teacher test | `teachera` / `TeacherA-2026` · `teacherb` / `TeacherB-2026` |
-| Plugin admin | **LVT Online Exam** → Thư viện công khai / SA Dashboard / … |
+| Plugin admin | Teacher: **LVT Online Exam** · SA: **LVT Super Admin** (tách menu) |
 | Student exam | `/loe/exam/{slug}` |
 | REST | `/sa/*`, `/library/questions`, visibility, import/export |
 
