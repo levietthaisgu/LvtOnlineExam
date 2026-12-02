@@ -482,6 +482,7 @@ Plugin độc lập theme: enqueue asset có điều kiện `hook`/`screen`.
 | **M7** | Grading (essay teacher grade) | Xong |
 | **M8** | Analytics (exam stats + question difficulty) | Xong |
 | **M9** | ImportExport (CSV students/questions + exam results) | Xong |
+| **M10** | Super Admin + Public Question Library | Xong |
 
 Sau mỗi giai đoạn code: kiểm tra PHP lint, JS, migration, quyền, responsive (khi có UI), báo cáo file tạo/đổi.
 

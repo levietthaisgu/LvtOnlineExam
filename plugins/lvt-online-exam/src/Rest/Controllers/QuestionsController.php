@@ -109,7 +109,12 @@ final class QuestionsController
             (string) ($request->get_param('type') ?? ''),
             (string) ($request->get_param('status') ?? ''),
             $subjectId !== null && $subjectId !== '' ? (int) $subjectId : null,
-            $topicId !== null && $topicId !== '' ? (int) $topicId : null
+            $topicId !== null && $topicId !== '' ? (int) $topicId : null,
+            array(
+                'visibility' => (string) ($request->get_param('visibility') ?? ''),
+                'moderation_status' => (string) ($request->get_param('moderation_status') ?? ''),
+                'difficulty' => (string) ($request->get_param('difficulty') ?? ''),
+            )
         );
 
         return $result instanceof WP_Error ? $result : new WP_REST_Response($result, 200);

@@ -38,6 +38,10 @@ final class QuestionService
     /**
      * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int}|WP_Error
      */
+    /**
+     * @param array<string, mixed> $filters
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int}|WP_Error
+     */
     public function list(
         int $page = 1,
         int $perPage = 20,
@@ -45,7 +49,8 @@ final class QuestionService
         string $type = '',
         string $status = '',
         ?int $subjectId = null,
-        ?int $topicId = null
+        ?int $topicId = null,
+        array $filters = array()
     ): array|WP_Error {
         $teacherId = $this->auth->currentTeacherId();
         if ($teacherId === null) {
@@ -63,7 +68,8 @@ final class QuestionService
             $type,
             $status,
             $subjectId,
-            $topicId
+            $topicId,
+            $filters
         );
 
         $items = array();
@@ -386,6 +392,33 @@ final class QuestionService
             $status = strtolower(trim((string) ($input['status'] ?? 'active')));
             $data['status'] = in_array($status, array('active', 'archived'), true) ? $status : 'active';
         }
+        if ($isCreate) {
+            $data['visibility'] = 'private';
+            $data['moderation_status'] = 'none';
+        }
+        if (array_key_exists('visibility', $input) && !$isCreate) {
+            // Visibility changes go through PublicLibraryService::setVisibility.
+        }
+        if ($isCreate && array_key_exists('visibility', $input)) {
+            $vis = strtolower(trim((string) $input['visibility']));
+            $data['visibility'] = $vis === 'public' ? 'public' : 'private';
+            if ($data['visibility'] === 'public') {
+                $manual = !empty(\LVT\OnlineExam\Core\Config::settings()['public_library_manual_moderation']);
+                $data['moderation_status'] = $manual ? 'pending' : 'approved';
+                $data['published_at'] = $manual ? null : gmdate('Y-m-d H:i:s');
+            } else {
+                $data['moderation_status'] = 'none';
+            }
+        }
+        if ($isCreate && isset($input['source_question_id'])) {
+            $data['source_question_id'] = (int) $input['source_question_id'] ?: null;
+        }
+        if ($isCreate && isset($input['source_teacher_id'])) {
+            $data['source_teacher_id'] = (int) $input['source_teacher_id'] ?: null;
+        }
+        if ($isCreate && isset($input['moderation_status']) && $data['visibility'] === 'private') {
+            $data['moderation_status'] = 'none';
+        }
         if ($isCreate || array_key_exists('settings', $input) || array_key_exists('settings_json', $input)) {
             $settings = $input['settings'] ?? $input['settings_json'] ?? null;
             $encoded = $this->encodeSettings($settings);
@@ -515,6 +548,14 @@ final class QuestionService
             'default_score' => (float) $row->default_score,
             'difficulty' => $row->difficulty !== null ? (string) $row->difficulty : null,
             'status' => (string) $row->status,
+            'visibility' => isset($row->visibility) ? (string) $row->visibility : 'private',
+            'moderation_status' => isset($row->moderation_status) ? (string) $row->moderation_status : 'none',
+            'published_at' => isset($row->published_at) && $row->published_at !== null ? (string) $row->published_at : null,
+            'moderated_by' => isset($row->moderated_by) && $row->moderated_by !== null ? (int) $row->moderated_by : null,
+            'moderated_at' => isset($row->moderated_at) && $row->moderated_at !== null ? (string) $row->moderated_at : null,
+            'moderation_note' => isset($row->moderation_note) && $row->moderation_note !== null ? (string) $row->moderation_note : null,
+            'source_question_id' => isset($row->source_question_id) && $row->source_question_id !== null ? (int) $row->source_question_id : null,
+            'source_teacher_id' => isset($row->source_teacher_id) && $row->source_teacher_id !== null ? (int) $row->source_teacher_id : null,
             'settings' => $settings,
             'created_at' => (string) $row->created_at,
             'updated_at' => (string) $row->updated_at,

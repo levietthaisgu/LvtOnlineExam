@@ -87,12 +87,22 @@ final class Schema
                 default_score DECIMAL(10,2) NOT NULL DEFAULT 1.00,
                 difficulty VARCHAR(20) NULL,
                 status VARCHAR(20) NOT NULL DEFAULT 'active',
+                visibility VARCHAR(20) NOT NULL DEFAULT 'private',
+                moderation_status VARCHAR(20) NOT NULL DEFAULT 'none',
+                published_at DATETIME NULL,
+                moderated_by BIGINT UNSIGNED NULL,
+                moderated_at DATETIME NULL,
+                moderation_note LONGTEXT NULL,
+                source_question_id BIGINT UNSIGNED NULL,
+                source_teacher_id BIGINT UNSIGNED NULL,
                 settings_json LONGTEXT NULL,
                 created_at DATETIME NOT NULL,
                 updated_at DATETIME NOT NULL,
                 PRIMARY KEY (id),
                 KEY teacher_type (teacher_id, type),
-                KEY teacher_subject (teacher_id, subject_id)
+                KEY teacher_subject (teacher_id, subject_id),
+                KEY visibility_moderation (visibility, moderation_status),
+                KEY source_question_id (source_question_id)
             ",
             TableNames::QUESTION_OPTIONS => "
                 id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

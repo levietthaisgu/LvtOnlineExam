@@ -72,6 +72,21 @@ final class TeacherAuthMiddleware
         return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::IMPORT_EXPORT, $request);
     }
 
+    public function canManageTeachers($request = null): bool|WP_Error
+    {
+        return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::MANAGE_TEACHERS, $request);
+    }
+
+    public function canModerateQuestions($request = null): bool|WP_Error
+    {
+        return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::MODERATE_QUESTIONS, $request);
+    }
+
+    public function canViewPublicLibrary($request = null): bool|WP_Error
+    {
+        return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::VIEW_PUBLIC_LIBRARY, $request);
+    }
+
     /**
      * @param WP_REST_Request|null $request
      */

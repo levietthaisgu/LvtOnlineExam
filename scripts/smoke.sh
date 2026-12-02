@@ -563,6 +563,92 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
 grep -q 'data-loe-page="import-export"' "$tmp/io_page.html"
 echo "import-export admin ok"
 
+# Super Admin + Public Library
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/sa/stats" -o "$tmp/sa_stats.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/sa_stats.json").read_text())
+assert "teachers_total" in data and "questions_total" in data, data
+print("sa stats ok", data["teachers_total"], data["questions_total"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/questions" \
+  -d '{"stem":"SA public pending Q?","type":"multiple","options":[{"label":"A","content":"1","is_correct":true},{"label":"B","content":"2","is_correct":false}]}' \
+  -o "$tmp/pub_q.json"
+pub_qid="$(python3 - <<PY
+import json, pathlib
+print(json.loads(pathlib.Path("$tmp/pub_q.json").read_text())["id"])
+PY
+)"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/questions/${pub_qid}/visibility" \
+  -d '{"visibility":"public"}' -o "$tmp/pub_vis.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/pub_vis.json").read_text())
+assert data.get("visibility") == "public", data
+assert data.get("moderation_status") == "pending", data
+print("visibility pending ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/library/questions" -o "$tmp/lib_before.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/lib_before.json").read_text())
+ids=[i["id"] for i in data.get("items") or []]
+assert ${pub_qid} not in ids, data
+print("library hides pending ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/sa/questions/${pub_qid}/moderate" \
+  -d '{"decision":"approved"}' -o "$tmp/pub_mod.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/pub_mod.json").read_text())
+assert data.get("moderation_status") == "approved", data
+print("moderate approved ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/library/questions" -o "$tmp/lib_after.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/lib_after.json").read_text())
+ids=[i["id"] for i in data.get("items") or []]
+assert ${pub_qid} in ids, data
+# list must not leak is_correct
+for it in data["items"]:
+    for opt in it.get("options") or []:
+        assert "is_correct" not in opt, opt
+print("library approved ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X POST \
+  "$base/wp-json/loe/v1/library/questions/${pub_qid}/copy" -o "$tmp/lib_copy.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/lib_copy.json").read_text())
+assert data.get("source_question_id") == ${pub_qid}, data
+assert data.get("visibility") == "private", data
+assert data.get("id") != ${pub_qid}, data
+print("library copy ok", data["id"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-sa" -o "$tmp/sa_page.html"
+grep -q 'data-loe-page="sa-dashboard"' "$tmp/sa_page.html"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-library" -o "$tmp/lib_page.html"
+grep -q 'data-loe-page="library"' "$tmp/lib_page.html"
+echo "sa+library admin ok"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/questions/${pub_qid}" -o /dev/null || true
+
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/exams/${essay_exam_id}" -o /dev/null
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \

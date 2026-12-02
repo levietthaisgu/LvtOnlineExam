@@ -26,6 +26,7 @@ final class Config
     {
         $defaults = array(
             'keep_data_on_uninstall' => false,
+            'public_library_manual_moderation' => true,
         );
         $stored = get_option('loe_settings', array());
         if (!is_array($stored)) {

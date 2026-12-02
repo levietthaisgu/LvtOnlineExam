@@ -11,8 +11,10 @@ use LVT\OnlineExam\Admin\Controllers\ExamsPageController;
 use LVT\OnlineExam\Admin\Controllers\AnalyticsPageController;
 use LVT\OnlineExam\Admin\Controllers\GradingPageController;
 use LVT\OnlineExam\Admin\Controllers\ImportExportPageController;
+use LVT\OnlineExam\Admin\Controllers\LibraryPageController;
 use LVT\OnlineExam\Admin\Controllers\QuestionsPageController;
 use LVT\OnlineExam\Admin\Controllers\SubjectsPageController;
+use LVT\OnlineExam\Admin\Controllers\SuperAdminPageController;
 use LVT\OnlineExam\Core\Registerable;
 use LVT\OnlineExam\Permissions\Capabilities;
 
@@ -114,6 +116,57 @@ final class Menu implements Registerable
             Capabilities::IMPORT_EXPORT,
             'lvt-online-exam-import-export',
             array(new ImportExportPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Thư viện công khai', 'lvt-online-exam'),
+            __('Thư viện công khai', 'lvt-online-exam'),
+            Capabilities::VIEW_PUBLIC_LIBRARY,
+            'lvt-online-exam-library',
+            array(new LibraryPageController(), 'render')
+        );
+
+        $sa = new SuperAdminPageController();
+        add_submenu_page(
+            'lvt-online-exam',
+            __('SA Dashboard', 'lvt-online-exam'),
+            __('SA Dashboard', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa',
+            array($sa, 'renderDashboard')
+        );
+        add_submenu_page(
+            'lvt-online-exam',
+            __('SA Giáo viên', 'lvt-online-exam'),
+            __('SA Giáo viên', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-teachers',
+            array($sa, 'renderTeachers')
+        );
+        add_submenu_page(
+            'lvt-online-exam',
+            __('SA Câu hỏi', 'lvt-online-exam'),
+            __('SA Câu hỏi', 'lvt-online-exam'),
+            Capabilities::MODERATE_QUESTIONS,
+            'lvt-online-exam-sa-questions',
+            array($sa, 'renderQuestions')
+        );
+        add_submenu_page(
+            'lvt-online-exam',
+            __('SA Nhật ký', 'lvt-online-exam'),
+            __('SA Nhật ký', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-activity',
+            array($sa, 'renderActivity')
+        );
+        add_submenu_page(
+            'lvt-online-exam',
+            __('SA Cài đặt', 'lvt-online-exam'),
+            __('SA Cài đặt', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-settings',
+            array($sa, 'renderSettings')
         );
     }
 }

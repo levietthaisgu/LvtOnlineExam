@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: LVT Online Exam
- * Description: Tổ chức kiểm tra trực tuyến — Exams + Attempts (học sinh làm bài).
- * Version: 0.9.0-import-export
+ * Description: Tổ chức kiểm tra trực tuyến — Super Admin + Public Question Library.
+ * Version: 1.0.0-super-admin
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * Author: LVT
@@ -16,8 +16,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LOE_VERSION', '0.9.0-import-export');
-define('LOE_DB_VERSION', 1);
+define('LOE_VERSION', '1.0.0-super-admin');
+define('LOE_DB_VERSION', 2);
 define('LOE_PLUGIN_FILE', __FILE__);
 define('LOE_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LOE_PLUGIN_URL', plugin_dir_url(__FILE__));
