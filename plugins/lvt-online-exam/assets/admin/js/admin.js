@@ -205,6 +205,11 @@
 
   function loeShareStatusBadge(visibility, moderation) {
     var html = loeBadge(loeVisibilityLabel(visibility), loeVisibilityTone(visibility));
+    var modKey = String(moderation || '').toLowerCase();
+    // Teacher list: do not show "Chờ duyệt" — only outcome statuses.
+    if (modKey === 'pending' || modKey === 'none' || !modKey) {
+      return html;
+    }
     var modLabel = loeModerationLabel(moderation);
     if (modLabel) {
       html += ' ' + loeBadge(modLabel, loeModerationTone(moderation));
