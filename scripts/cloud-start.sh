@@ -75,11 +75,16 @@ trap 'rm -f "${tmp_home}"' EXIT
 for _ in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:8080/ -o "${tmp_home}" \
     && grep -q "LVT Thi trực tuyến" "${tmp_home}"; then
-    echo "WordPress demo is ready at http://127.0.0.1:8080/"
-    exit 0
+    break
   fi
   sleep 2
 done
+if ! grep -q "LVT Thi trực tuyến" "${tmp_home}" 2>/dev/null; then
+  echo "Homepage did not contain the demo title" >&2
+  exit 1
+fi
 
-echo "Homepage did not contain the demo title" >&2
-exit 1
+demo_url="$(bash "${ROOT}/scripts/demo-tunnel.sh")"
+echo "WordPress demo is ready at ${demo_url}/"
+echo "Local agent URL (for scripts): http://127.0.0.1:8080/"
+

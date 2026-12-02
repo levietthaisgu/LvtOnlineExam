@@ -20,6 +20,12 @@ sudo apt-get install -y \
   ca-certificates \
   curl
 
+if ! command -v cloudflared >/dev/null 2>&1; then
+  curl -fsSL -o /tmp/cloudflared \
+    https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+  sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
+fi
+
 ensure_docker_daemon
 
 images=(
@@ -33,3 +39,4 @@ done
 
 stop_docker_daemon
 echo "Docker images are ready."
+

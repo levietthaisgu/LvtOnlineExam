@@ -9,13 +9,19 @@ bash scripts/cloud-install.sh
 bash scripts/cloud-start.sh
 ```
 
-Trên Cloud Agent: bấm biểu tượng phích cắm (Forwarded Ports), chuyển tiếp cổng `8080`, rồi mở `http://localhost:8080`.
+`cloud-start.sh` tự mở một URL demo công khai qua Cloudflare Tunnel (không cần localhost trên máy bạn). URL được in ra khi start xong và lưu tại `/tmp/lvt-wordpress-demo.url`.
 
 | Việc | Giá trị |
 | --- | --- |
-| Trang chủ | http://localhost:8080 |
-| Quản trị | http://localhost:8080/wp-admin |
+| Trang chủ demo | URL `https://….trycloudflare.com` do `cloud-start.sh` in ra |
+| Quản trị | `<URL-demo>/wp-admin` |
 | Tài khoản | `demo` / `demo-lvt-2026` |
+
+Chỉ mở tunnel (khi WordPress đã chạy):
+
+```bash
+bash scripts/demo-tunnel.sh
+```
 
 ## Cấu trúc
 
