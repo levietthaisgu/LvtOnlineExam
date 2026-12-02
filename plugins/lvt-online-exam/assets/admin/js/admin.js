@@ -29,6 +29,38 @@
     });
   }
 
+  function apiUpload(path, formData) {
+    return fetch(cfg.restUrl.replace(/\/$/, '') + path, {
+      method: 'POST',
+      headers: { 'X-WP-Nonce': cfg.nonce },
+      body: formData,
+      credentials: 'same-origin'
+    }).then(function (res) {
+      return res.json().then(function (body) {
+        if (!res.ok) {
+          var msg = (body && (body.message || (body.data && body.data.message))) || 'Request failed';
+          var err = new Error(msg);
+          err.status = res.status;
+          err.body = body;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function downloadCsv(filename, csv) {
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'export.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   function showAlert(el, message, type) {
     if (!el) return;
     el.className = 'alert alert-' + (type || 'info');
@@ -1898,6 +1930,165 @@
       });
   }
 
+  function initImportExport(root) {
+    var alertEl = root.querySelector('#loe-alert');
+    var examSelect = root.querySelector('#loe-export-exam');
+    var logsEl = root.querySelector('#loe-import-logs');
+    var studentsResult = root.querySelector('#loe-students-result');
+    var questionsResult = root.querySelector('#loe-questions-result');
+    var statusVi = { success: 'Thành công', partial: 'Một phần', failed: 'Thất bại' };
+
+    function showResult(el, data) {
+      el.classList.remove('d-none');
+      el.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function loadExams() {
+      return api('/exams?per_page=100').then(function (data) {
+        var html = '<option value="">— Chọn đề —</option>';
+        (data.items || []).forEach(function (exam) {
+          html += '<option value="' + exam.id + '">' + esc(exam.title) + '</option>';
+        });
+        examSelect.innerHTML = html;
+      });
+    }
+
+    function loadLogs() {
+      return api('/import/logs?per_page=20')
+        .then(function (data) {
+          if (!data.items || !data.items.length) {
+            logsEl.innerHTML = '<tr><td colspan="5" class="text-muted">Chưa có nhật ký import.</td></tr>';
+            return;
+          }
+          logsEl.innerHTML = data.items
+            .map(function (item) {
+              var summary = item.summary
+                ? 'created=' +
+                  (item.summary.created || 0) +
+                  ', updated=' +
+                  (item.summary.updated || 0) +
+                  ', skipped=' +
+                  (item.summary.skipped || 0)
+                : '—';
+              return (
+                '<tr><td class="small">' +
+                esc(item.created_at) +
+                '</td><td>' +
+                esc(item.type) +
+                '</td><td class="small">' +
+                esc(item.filename || '—') +
+                '</td><td><span class="badge text-bg-light border">' +
+                esc(statusVi[item.status] || item.status) +
+                '</span></td><td class="small">' +
+                esc(summary) +
+                '</td></tr>'
+              );
+            })
+            .join('');
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    root.querySelector('#loe-dl-students-tpl').addEventListener('click', function () {
+      api('/import/templates/students')
+        .then(function (data) {
+          downloadCsv(data.filename, data.csv);
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    root.querySelector('#loe-dl-questions-tpl').addEventListener('click', function () {
+      api('/import/templates/questions')
+        .then(function (data) {
+          downloadCsv(data.filename, data.csv);
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    root.querySelector('#loe-import-students-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      hideAlert(alertEl);
+      var file = root.querySelector('#loe-students-file').files[0];
+      if (!file) return;
+      var fd = new FormData();
+      fd.append('file', file);
+      apiUpload('/students/import', fd)
+        .then(function (data) {
+          showAlert(
+            alertEl,
+            'Nhập học sinh: ' +
+              (statusVi[data.status] || data.status) +
+              ' (tạo ' +
+              (data.summary && data.summary.created) +
+              ', cập nhật ' +
+              (data.summary && data.summary.updated) +
+              ')',
+            data.status === 'failed' ? 'danger' : 'success'
+          );
+          showResult(studentsResult, data);
+          loadLogs();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    root.querySelector('#loe-import-questions-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      hideAlert(alertEl);
+      var file = root.querySelector('#loe-questions-file').files[0];
+      if (!file) return;
+      var fd = new FormData();
+      fd.append('file', file);
+      apiUpload('/questions/import', fd)
+        .then(function (data) {
+          showAlert(
+            alertEl,
+            'Nhập câu hỏi: ' +
+              (statusVi[data.status] || data.status) +
+              ' (tạo ' +
+              (data.summary && data.summary.created) +
+              ')',
+            data.status === 'failed' ? 'danger' : 'success'
+          );
+          showResult(questionsResult, data);
+          loadLogs();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    root.querySelector('#loe-export-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      hideAlert(alertEl);
+      var id = examSelect.value;
+      if (!id) return;
+      api('/exams/' + id + '/export')
+        .then(function (data) {
+          downloadCsv(data.filename, data.csv);
+          showAlert(alertEl, 'Đã xuất ' + (data.total || 0) + ' bài làm.', 'success');
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    root.querySelector('#loe-tab-logs').addEventListener('shown.bs.tab', function () {
+      loadLogs();
+    });
+
+    Promise.all([loadExams(), loadLogs()]).catch(function (err) {
+      showAlert(alertEl, err.message, 'danger');
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var root = document.querySelector('.loe-admin[data-loe-page]');
     if (!root) return;
@@ -1909,5 +2100,6 @@
     if (page === 'exams') initExams(root);
     if (page === 'grading') initGrading(root);
     if (page === 'analytics') initAnalytics(root);
+    if (page === 'import-export') initImportExport(root);
   });
 })();

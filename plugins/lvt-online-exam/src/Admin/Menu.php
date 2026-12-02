@@ -10,6 +10,7 @@ use LVT\OnlineExam\Admin\Controllers\StudentsPageController;
 use LVT\OnlineExam\Admin\Controllers\ExamsPageController;
 use LVT\OnlineExam\Admin\Controllers\AnalyticsPageController;
 use LVT\OnlineExam\Admin\Controllers\GradingPageController;
+use LVT\OnlineExam\Admin\Controllers\ImportExportPageController;
 use LVT\OnlineExam\Admin\Controllers\QuestionsPageController;
 use LVT\OnlineExam\Admin\Controllers\SubjectsPageController;
 use LVT\OnlineExam\Core\Registerable;
@@ -104,6 +105,15 @@ final class Menu implements Registerable
             Capabilities::VIEW_ANALYTICS,
             'lvt-online-exam-analytics',
             array(new AnalyticsPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Import / Export', 'lvt-online-exam'),
+            __('Import / Export', 'lvt-online-exam'),
+            Capabilities::IMPORT_EXPORT,
+            'lvt-online-exam-import-export',
+            array(new ImportExportPageController(), 'render')
         );
     }
 }

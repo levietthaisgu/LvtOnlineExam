@@ -1,6 +1,6 @@
 # LvtOnlineExam
 
-Plugin WordPress **`lvt-online-exam`** — Foundation → … → Grading → **Analytics**.
+Plugin WordPress **`lvt-online-exam`** — Foundation → … → Analytics → **Import/Export (CSV)**.
 
 Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md)
 
@@ -21,9 +21,9 @@ bash scripts/cloud-start.sh
 | --- | --- |
 | Site | URL `trycloudflare.com` do start in ra (hoặc http://127.0.0.1:8080) |
 | Admin | `/wp-admin` · `demo` / `demo-lvt-2026` |
-| Plugin admin | WP Admin → **LVT Online Exam** → … / **Chấm bài** / **Thống kê** |
+| Plugin admin | WP Admin → **LVT Online Exam** → … / **Thống kê** / **Import / Export** |
 | Student exam | `/loe/exam/{slug}` |
-| REST | `GET /exams/{id}/analytics`, grade-essay, results |
+| REST | `/students/import`, `/questions/import`, `/exams/{id}/export` |
 
 ```bash
 bash scripts/smoke.sh
@@ -31,4 +31,4 @@ bash scripts/smoke.sh
 
 ## Plugin
 
-`plugins/lvt-online-exam/` — đã có Classes → Analytics; tiếp theo ImportExport.
+`plugins/lvt-online-exam/` — đủ Classes → Import/Export (CSV). Excel/PhpSpreadsheet chưa bật (không Composer).
