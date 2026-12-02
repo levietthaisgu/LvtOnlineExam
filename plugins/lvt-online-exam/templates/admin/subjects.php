@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
     <div class="container-fluid py-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
-                <h1 class="h3 mb-1"><?php echo esc_html__('Subjects & Topics', 'lvt-online-exam'); ?></h1>
+                <h1 class="h3 mb-1"><?php echo esc_html__('Môn học', 'lvt-online-exam'); ?></h1>
                 <p class="text-muted mb-0"><?php echo esc_html__('Quản lý môn học và chủ đề cho ngân hàng câu hỏi.', 'lvt-online-exam'); ?></p>
             </div>
             <div class="d-flex gap-2">
