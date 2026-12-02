@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LVT\OnlineExam;
+
+use LVT\OnlineExam\Admin\Menu;
+use LVT\OnlineExam\Auth\Roles;
+use LVT\OnlineExam\Core\Assets;
+use LVT\OnlineExam\Core\Container;
+use LVT\OnlineExam\Core\Hooks;
+use LVT\OnlineExam\Database\Migrator;
+use LVT\OnlineExam\Rest\RestServiceProvider;
+
+/**
+ * Plugin bootstrap.
+ */
+final class Plugin
+{
+    private static ?self $instance = null;
+
+    private Container $container;
+
+    private function __construct()
+    {
+        $this->container = new Container();
+    }
+
+    public static function instance(): self
+    {
+        if (self::$instance === null) {
+            self::$instance = new self();
+        }
+
+        return self::$instance;
+    }
+
+    public function container(): Container
+    {
+        return $this->container;
+    }
+
+    public static function activate(): void
+    {
+        Roles::install();
+        (new Migrator())->migrate();
+        if (!get_option('loe_installed_at')) {
+            add_option('loe_installed_at', gmdate('Y-m-d H:i:s'), '', false);
+        }
+        flush_rewrite_rules();
+    }
+
+    public static function deactivate(): void
+    {
+        flush_rewrite_rules();
+    }
+
+    public function boot(): void
+    {
+        load_plugin_textdomain('lvt-online-exam', false, dirname(LOE_PLUGIN_BASENAME) . '/languages');
+
+        (new Migrator())->maybeMigrate();
+        Roles::ensureCapabilities();
+
+        $hooks = new Hooks();
+        $hooks->register(new Assets());
+        $hooks->register(new RestServiceProvider());
+        $hooks->register(new Menu());
+        $hooks->boot();
+    }
+}
