@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LOE_VERSION', '0.1.0-foundation');
+define('LOE_VERSION', '0.1.1-foundation');
 define('LOE_DB_VERSION', 1);
 define('LOE_PLUGIN_FILE', __FILE__);
 define('LOE_PLUGIN_DIR', plugin_dir_path(__FILE__));
