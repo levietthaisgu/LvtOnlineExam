@@ -26,3 +26,12 @@
 .loe-admin .modal .form-select {
   width: 100%;
 }
+
+/* Bootstrap modal default z-index (1055) sits under WP admin menu (~9990). */
+.loe-admin .modal {
+  z-index: 100100;
+}
+
+body.modal-open .modal-backdrop {
+  z-index: 100050;
+}
