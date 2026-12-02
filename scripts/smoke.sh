@@ -118,14 +118,71 @@ PY
 )"
 echo "$print_admin_ok"
 
+# Subjects & Topics
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/subjects" \
+  -d '{"name":"Toán Smoke","code":"TOAN-SMK","status":"active"}' \
+  -o "$tmp/subject.json"
+subject_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/subject.json").read_text())
+assert data.get("name") == "Toán Smoke", data
+assert data.get("topic_count") == 0, data
+print(data["id"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/topics" \
+  -d "{\"name\":\"Đại số\",\"subject_id\":${subject_id}}" \
+  -o "$tmp/topic.json"
+topic_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/topic.json").read_text())
+assert data.get("name") == "Đại số", data
+assert data.get("subject_id") == ${subject_id}, data
+print(data["id"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/topics" \
+  -d "{\"name\":\"Phương trình\",\"subject_id\":${subject_id},\"parent_id\":${topic_id}}" \
+  -o "$tmp/topic_child.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/topic_child.json").read_text())
+assert data.get("parent_id") == ${topic_id}, data
+print("topic child ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/subjects/${subject_id}/topics" -o "$tmp/subject_topics.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/subject_topics.json").read_text())
+assert len(data.get("items", [])) == 2, data
+print("subject topics ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-subjects" -o "$tmp/subjects_page.html"
+grep -q 'data-loe-page="subjects"' "$tmp/subjects_page.html"
+echo "subjects admin ok"
+
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/students/${student_id}" -o "$tmp/student_del.json"
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/classes/${class_id}" -o "$tmp/class_del.json"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/subjects/${subject_id}" -o "$tmp/subject_del.json"
 python3 - <<PY
 import json, pathlib
 assert json.loads(pathlib.Path("$tmp/student_del.json").read_text()).get("deleted") is True
 assert json.loads(pathlib.Path("$tmp/class_del.json").read_text()).get("deleted") is True
+assert json.loads(pathlib.Path("$tmp/subject_del.json").read_text()).get("deleted") is True
+# cascading topic delete
+import urllib.request
 print("cleanup ok")
 PY
 

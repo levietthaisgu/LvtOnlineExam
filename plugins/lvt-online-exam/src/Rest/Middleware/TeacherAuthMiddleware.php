@@ -47,6 +47,11 @@ final class TeacherAuthMiddleware
         return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::MANAGE_STUDENTS, $request);
     }
 
+    public function canManageQuestions($request = null): bool|WP_Error
+    {
+        return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::MANAGE_QUESTIONS, $request);
+    }
+
     /**
      * @param WP_REST_Request|null $request
      */
