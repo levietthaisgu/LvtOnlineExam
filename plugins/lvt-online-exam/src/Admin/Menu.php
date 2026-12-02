@@ -99,6 +99,24 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam-sa',
+            __('Giao diện website', 'lvt-online-exam'),
+            __('Giao diện website', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-landing',
+            array($sa, 'renderLanding')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam-sa',
+            __('Đăng ký giáo viên', 'lvt-online-exam'),
+            __('Đăng ký giáo viên', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-registrations',
+            array($sa, 'renderRegistrations')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam-sa',
             __('Cài đặt', 'lvt-online-exam'),
             __('Cài đặt', 'lvt-online-exam'),
             Capabilities::MANAGE_TEACHERS,

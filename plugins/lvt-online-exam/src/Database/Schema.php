@@ -258,6 +258,25 @@ final class Schema
                 PRIMARY KEY (id),
                 KEY teacher_id (teacher_id)
             ",
+            TableNames::REGISTRATION_LEADS => "
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                full_name VARCHAR(191) NOT NULL,
+                phone VARCHAR(32) NOT NULL,
+                email VARCHAR(191) NULL,
+                message LONGTEXT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'pending',
+                reviewed_by BIGINT UNSIGNED NULL,
+                reviewed_at DATETIME NULL,
+                review_note VARCHAR(255) NULL,
+                created_user_id BIGINT UNSIGNED NULL,
+                ip_address VARCHAR(45) NULL,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                PRIMARY KEY (id),
+                KEY status (status),
+                KEY created_at (created_at),
+                KEY phone (phone)
+            ",
         );
     }
 }

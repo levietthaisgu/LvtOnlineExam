@@ -1,6 +1,6 @@
 # LvtOnlineExam
 
-Plugin WordPress **`lvt-online-exam`** — … → Import/Export → **Super Admin + Public Question Library**.
+Plugin WordPress **`lvt-online-exam`** — … → Super Admin + Public Library → **Landing Page CMS**.
 
 Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md)
 
@@ -23,8 +23,9 @@ bash scripts/cloud-start.sh
 | Admin (SA) | `/wp-admin` · `demo` / `demo-lvt-2026` |
 | Teacher test | `teachera` / `TeacherA-2026` · `teacherb` / `TeacherB-2026` |
 | Plugin admin | Teacher: **LVT Online Exam** · SA: **LVT Super Admin** (tách menu) |
+| Landing Page | `/loe/` (có thể thay trang chủ) · SA: **Giao diện website** |
 | Student exam | `/loe/exam/{slug}` |
-| REST | `/sa/*`, `/library/questions`, visibility, import/export |
+| REST | `/landing`, `/sa/landing*`, `/sa/*`, `/library/questions`, … |
 
 ```bash
 bash scripts/smoke.sh
@@ -32,4 +33,5 @@ bash scripts/smoke.sh
 
 ## Plugin
 
-`plugins/lvt-online-exam/` — đủ nghiệp vụ + Super Admin + Public Library (CSV, không Composer).
+`plugins/lvt-online-exam/` — đủ nghiệp vụ + Super Admin + Public Library + Landing Page CMS (CSV, không Composer).
+Kiến trúc LP: [`docs/architecture/landing-page-phase1.md`](docs/architecture/landing-page-phase1.md)

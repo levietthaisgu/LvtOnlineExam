@@ -2574,5 +2574,106 @@
     if (page === 'sa-questions') initSaQuestions(root);
     if (page === 'sa-activity') initSaActivity(root);
     if (page === 'sa-settings') initSaSettings(root);
+    if (page === 'sa-registrations') initSaRegistrations(root);
   });
+
+  function initSaRegistrations(root) {
+    var rows = root.querySelector('#loe-reg-rows');
+    var alertEl = root.querySelector('#loe-reg-alert');
+    var filter = root.querySelector('#loe-reg-filter');
+    var statusEl = root.querySelector('#loe-reg-status');
+
+    function load() {
+      var status = statusEl ? statusEl.value : 'pending';
+      var q = status ? '?status=' + encodeURIComponent(status) : '';
+      api('/sa/registrations' + q)
+        .then(function (data) {
+          var items = (data && data.items) || [];
+          if (!items.length) {
+            rows.innerHTML = '<tr><td colspan="8" class="text-muted">Không có đăng ký.</td></tr>';
+            return;
+          }
+          rows.innerHTML = items
+            .map(function (item) {
+              var actions = '';
+              if (item.status === 'pending') {
+                actions =
+                  '<button type="button" class="btn btn-sm btn-success me-1" data-approve="' +
+                  item.id +
+                  '">Duyệt</button>' +
+                  '<button type="button" class="btn btn-sm btn-outline-danger" data-reject="' +
+                  item.id +
+                  '">Từ chối</button>';
+              } else if (item.created_user_id) {
+                actions = '<span class="small text-muted">User #' + item.created_user_id + '</span>';
+              }
+              return (
+                '<tr><td>' +
+                item.id +
+                '</td><td>' +
+                esc(item.full_name) +
+                '</td><td>' +
+                esc(item.phone) +
+                '</td><td>' +
+                esc(item.email || '—') +
+                '</td><td class="small">' +
+                esc(item.message || '—') +
+                '</td><td><span class="badge text-bg-' +
+                (item.status === 'approved' ? 'success' : item.status === 'rejected' ? 'secondary' : 'warning') +
+                '">' +
+                esc(item.status) +
+                '</span></td><td class="small">' +
+                esc(item.created_at || '') +
+                '</td><td class="text-end">' +
+                actions +
+                '</td></tr>'
+              );
+            })
+            .join('');
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    if (filter) {
+      filter.addEventListener('submit', function (e) {
+        e.preventDefault();
+        load();
+      });
+    }
+    rows.addEventListener('click', function (e) {
+      var approve = e.target.closest('[data-approve]');
+      var reject = e.target.closest('[data-reject]');
+      if (approve) {
+        if (!window.confirm('Duyệt và tạo tài khoản giáo viên? Cần có email.')) return;
+        api('/sa/registrations/' + approve.getAttribute('data-approve') + '/approve', {
+          method: 'POST',
+          body: JSON.stringify({})
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã duyệt đăng ký.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (reject) {
+        if (!window.confirm('Từ chối đăng ký này?')) return;
+        api('/sa/registrations/' + reject.getAttribute('data-reject') + '/reject', {
+          method: 'POST',
+          body: JSON.stringify({})
+        })
+          .then(function () {
+            showAlert(alertEl, 'Đã từ chối đăng ký.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+    });
+    load();
+  }
 })();

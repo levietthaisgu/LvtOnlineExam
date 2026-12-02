@@ -38,6 +38,18 @@ final class SuperAdminPageController
         $this->includeTemplate('sa-settings.php');
     }
 
+    public function renderLanding(): void
+    {
+        $this->guard();
+        $this->includeTemplate('sa-landing.php');
+    }
+
+    public function renderRegistrations(): void
+    {
+        $this->guard();
+        $this->includeTemplate('sa-registrations.php');
+    }
+
     private function guard(): void
     {
         if (!current_user_can(Capabilities::MANAGE_TEACHERS) && !current_user_can('manage_options')) {

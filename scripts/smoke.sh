@@ -7,15 +7,19 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 curl -fsSL "$base/" -o "$tmp/home.html"
-grep -q "LVT Thi trực tuyến" "$tmp/home.html"
+# Landing may replace the front page; accept either brand title or LP markup.
+if ! grep -q "LVT Thi trực tuyến" "$tmp/home.html" && ! grep -q 'class="loe-lp' "$tmp/home.html"; then
+  echo "Homepage missing WP title and Landing Page markup" >&2
+  exit 1
+fi
 
 curl -fsSL "$base/wp-json/loe/v1/health" -o "$tmp/health.json"
 python3 - <<PY
 import json, pathlib
 data=json.loads(pathlib.Path("$tmp/health.json").read_text())
 assert data.get("ok") is True, data
-assert data.get("tables_total") == 16, data
-assert data.get("tables_ok") == 16, data
+assert data.get("tables_total") == 17, data
+assert data.get("tables_ok") == 17, data
 assert data.get("plugin") == "lvt-online-exam", data
 print("health ok", data["db_version"])
 PY
@@ -668,6 +672,196 @@ curl -fsS -c "$tmp/tj" -b "$tmp/tj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-library" -o "$tmp/lib_page.html"
 grep -q 'data-loe-page="library"' "$tmp/lib_page.html"
 echo "sa+library admin ok"
+
+# Landing Page — public + SA draft/publish/toggle + teacher forbidden
+curl -fsSL "$base/loe/" -o "$tmp/landing.html"
+grep -q 'class="loe-lp' "$tmp/landing.html"
+grep -q 'id="loe-hero"' "$tmp/landing.html"
+grep -q 'Tạo đề thi trực tuyến dễ dàng' "$tmp/landing.html"
+! grep -q 'loe-lp-preview-banner' "$tmp/landing.html"
+
+curl -fsS "$base/wp-json/loe/v1/landing" -o "$tmp/landing_pub.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/landing_pub.json").read_text())
+assert "payload" in data and "sections" in data["payload"], data
+assert any(s.get("key")=="hero" for s in data["payload"]["sections"]), data
+print("landing public api ok", len(data["payload"]["sections"]))
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/sa/landing" -o "$tmp/landing_draft.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/landing_draft.json").read_text())
+assert "payload" in data and "preview_url" in data, data
+pathlib.Path("$tmp/landing_payload.json").write_text(json.dumps(data["payload"]))
+print("landing draft ok")
+PY
+
+python3 - <<PY
+import json, pathlib
+payload=json.loads(pathlib.Path("$tmp/landing_payload.json").read_text())
+# Hide features in draft
+for s in payload["sections"]:
+    if s.get("key")=="features":
+        s["enabled"]=False
+    if s.get("key")=="hero":
+        s["content"]["heading"]="Smoke Landing Hero Edited"
+# Reorder: move cta before library
+order=["header","hero","benefits","workflow","cta","library","features","footer"]
+by={s["key"]:s for s in payload["sections"]}
+payload["sections"]=[by[k] for k in order if k in by]
+for i,s in enumerate(payload["sections"], start=1):
+    s["order"]=i*10
+payload["general"]["seo_title"]="Smoke SEO Title"
+pathlib.Path("$tmp/landing_payload.json").write_text(json.dumps(payload))
+PY
+
+python3 - <<PY
+import json, pathlib
+payload=json.loads(pathlib.Path("$tmp/landing_payload.json").read_text())
+pathlib.Path("$tmp/landing_save_body.json").write_text(json.dumps({"payload": payload}))
+PY
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/sa/landing" \
+  --data-binary @"$tmp/landing_save_body.json" \
+  -o "$tmp/landing_saved.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/landing_saved.json").read_text())
+hero=next(s for s in data["payload"]["sections"] if s["key"]=="hero")
+feat=next(s for s in data["payload"]["sections"] if s["key"]=="features")
+assert "Smoke Landing Hero Edited" in hero["content"]["heading"], hero
+assert feat.get("enabled") is False, feat
+print("landing draft save ok")
+PY
+
+# Guest must not see draft heading on public page until publish
+curl -fsSL "$base/loe/" -o "$tmp/landing_before_pub.html"
+if grep -q "Smoke Landing Hero Edited" "$tmp/landing_before_pub.html"; then
+  echo "Draft leaked to public before publish" >&2
+  exit 1
+fi
+
+# SA preview sees draft
+preview_url="$(python3 - <<PY
+import json, pathlib
+print(json.loads(pathlib.Path("$tmp/landing_saved.json").read_text()).get("preview_url",""))
+PY
+)"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" "$preview_url" -o "$tmp/landing_preview.html"
+grep -q 'loe-lp-preview-banner' "$tmp/landing_preview.html"
+grep -q "Smoke Landing Hero Edited" "$tmp/landing_preview.html"
+echo "landing preview ok"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/sa/landing/publish" -d '{}' -o "$tmp/landing_pubbed.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/landing_pubbed.json").read_text())
+assert "payload" in data and "meta" in data, data
+print("landing publish ok", data["meta"].get("version"))
+PY
+
+curl -fsSL "$base/loe/" -o "$tmp/landing_after_pub.html"
+grep -q "Smoke Landing Hero Edited" "$tmp/landing_after_pub.html"
+! grep -q 'id="loe-features"' "$tmp/landing_after_pub.html"
+echo "landing published public ok"
+
+# Teacher cannot access SA landing API
+curl -fsS -c "$tmp/tj" -b "$tmp/tj" "$base/wp-admin/admin.php?page=lvt-online-exam" -o "$tmp/teacher_admin.html"
+teacher_nonce="$(python3 - <<PY
+import pathlib, re
+html=pathlib.Path("$tmp/teacher_admin.html").read_text(errors="replace")
+m=re.search(r'createNonceMiddleware\(\s*"([^"]+)"', html) or re.search(r'"nonce":"([a-zA-Z0-9]+)"', html)
+print(m.group(1) if m else "")
+PY
+)"
+http_t="$(curl -sS -o "$tmp/landing_teacher_forbid.json" -w '%{http_code}' \
+  -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" \
+  "$base/wp-json/loe/v1/sa/landing")"
+python3 - <<PY
+import pathlib
+code=int("${http_t}")
+assert code in (401,403), (code, pathlib.Path("$tmp/landing_teacher_forbid.json").read_text()[:300])
+print("landing teacher forbidden ok", code)
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-sa-landing" -o "$tmp/sa_landing_page.html"
+grep -q 'data-loe-page="sa-landing"' "$tmp/sa_landing_page.html"
+echo "landing admin ok"
+
+# Reset draft to defaults (keep published as smoke-edited for visual check; reset then re-publish defaults for cleanliness)
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/sa/landing/reset" -d '{}' -o "$tmp/landing_reset.json"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/sa/landing/publish" -d '{}' -o /dev/null
+echo "landing reset+republish defaults ok"
+
+# Public registration lead → SA list/approve/reject
+curl -fsSL "$base/loe/" -o "$tmp/landing_reg.html"
+grep -q 'id="loe-lp-register-form"' "$tmp/landing_reg.html"
+grep -q 'href="#loe-cta"' "$tmp/landing_reg.html"
+grep -q 'wp-login.php' "$tmp/landing_reg.html"
+
+uniq_reg="R${RANDOM}${RANDOM}"
+curl -fsS -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/landing/register" \
+  -d "{\"full_name\":\"Smoke Teacher ${uniq_reg}\",\"phone\":\"0901${RANDOM}\",\"email\":\"smoke-reg-${uniq_reg}@example.com\",\"message\":\"Xin duyet tai khoan\"}" \
+  -o "$tmp/reg_submit.json"
+reg_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/reg_submit.json").read_text())
+assert data.get("ok") is True, data
+assert int(data.get("id") or 0) > 0, data
+print(data["id"])
+PY
+)"
+echo "registration submit ok ${reg_id}"
+
+# Missing required fields
+http_bad="$(curl -sS -o "$tmp/reg_bad.json" -w '%{http_code}' -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/landing/register" -d '{"full_name":"","phone":""}')"
+python3 - <<PY
+assert int("${http_bad}") == 400, ("${http_bad}", open("$tmp/reg_bad.json").read())
+print("registration validation ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/sa/registrations?status=pending" -o "$tmp/reg_list.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/reg_list.json").read_text())
+ids=[i["id"] for i in data.get("items", [])]
+assert ${reg_id} in ids, data
+print("registration list ok", data.get("total"))
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/sa/registrations/${reg_id}/approve" -d '{}' -o "$tmp/reg_approve.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/reg_approve.json").read_text())
+assert data.get("status") == "approved", data
+assert int(data.get("created_user_id") or 0) > 0, data
+print("registration approve ok", data["created_user_id"])
+PY
+
+# Teacher forbidden on registrations API
+http_reg_t="$(curl -sS -o "$tmp/reg_teacher_forbid.json" -w '%{http_code}' \
+  -c "$tmp/tj" -b "$tmp/tj" -H "X-WP-Nonce: ${teacher_nonce}" \
+  "$base/wp-json/loe/v1/sa/registrations")"
+python3 - <<PY
+assert int("${http_reg_t}") in (401,403), ("${http_reg_t}", open("$tmp/reg_teacher_forbid.json").read()[:200])
+print("registration teacher forbidden ok", "${http_reg_t}")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-sa-registrations" -o "$tmp/sa_reg_page.html"
+grep -q 'data-loe-page="sa-registrations"' "$tmp/sa_reg_page.html"
+echo "registration admin ok"
 
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/questions/${pub_qid}" -o /dev/null || true
