@@ -1,0 +1,11 @@
+.loe-admin .card {
+  border-color: #dee2e6;
+}
+
+.loe-admin code {
+  word-break: break-word;
+}
+
+.loe-admin .badge {
+  font-weight: 500;
+}

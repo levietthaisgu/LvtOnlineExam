@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the local WordPress demo and finish first-time setup when needed.
+# Start WordPress and activate the LVT Online Exam foundation plugin.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -54,12 +54,16 @@ if ! wp core is-installed >/dev/null 2>&1; then
     --skip-email
 fi
 
-# Keep WordPress's bundled theme and extend with a plugin.
 wp theme activate twentytwentyfive
-wp plugin activate lvt-exam
-if wp theme is-installed lvt-exam >/dev/null 2>&1; then
-  wp theme delete lvt-exam || true
+
+# Retire demo plugin if it still exists in the volume.
+if wp plugin is-installed lvt-exam >/dev/null 2>&1; then
+  wp plugin deactivate lvt-exam || true
+  wp plugin delete lvt-exam || true
 fi
+sudo docker compose exec -T wordpress sh -c 'rm -rf /var/www/html/wp-content/plugins/lvt-exam' || true
+
+wp plugin activate lvt-online-exam
 wp user update demo --display_name="Demo LVT" >/dev/null || true
 wp user meta update 1 first_name Demo >/dev/null || true
 wp user meta update 1 last_name LVT >/dev/null || true
@@ -80,11 +84,20 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 if ! grep -q "LVT Thi trực tuyến" "${tmp_home}" 2>/dev/null; then
-  echo "Homepage did not contain the demo title" >&2
+  echo "Homepage did not contain the site title" >&2
   exit 1
 fi
 
-demo_url="$(bash "${ROOT}/scripts/demo-tunnel.sh")"
-echo "WordPress demo is ready at ${demo_url}/"
-echo "Local agent URL (for scripts): http://127.0.0.1:8080/"
+health="$(mktemp)"
+if ! curl -fsS "http://127.0.0.1:8080/wp-json/loe/v1/health" -o "${health}" \
+  || ! grep -q '"ok":true' "${health}"; then
+  echo "Foundation health endpoint failed" >&2
+  cat "${health}" >&2 || true
+  exit 1
+fi
+rm -f "${health}"
 
+demo_url="$(bash "${ROOT}/scripts/demo-tunnel.sh")"
+echo "WordPress + LVT Online Exam foundation ready at ${demo_url}/"
+echo "Local agent URL: http://127.0.0.1:8080/"
+echo "REST health: http://127.0.0.1:8080/wp-json/loe/v1/health"

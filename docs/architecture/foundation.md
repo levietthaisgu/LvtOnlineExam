@@ -13,7 +13,7 @@ Công nghệ: WordPress, PHP 8.2+, MySQL, REST API, CSS/JS (Bootstrap hoặc Tai
 | Thành phần | Vai trò hiện tại | Ảnh hưởng tới plugin mới |
 | --- | --- | --- |
 | `compose.yaml` + `scripts/*` | Chạy WordPress 7.1.5 + MariaDB cục bộ / tunnel demo | Giữ làm môi trường phát triển; không đổi phạm vi |
-| `plugins/lvt-exam/` | Plugin demo gắn quiz vào `post` meta | **Không phải** sản phẩm đích. Giữ tạm để smoke demo; plugin mới đặt ở `plugins/lvt-online-exam/` và độc lập |
+| `plugins/lvt-exam/` (đã gỡ) | Plugin demo gắn quiz vào `post` meta | Đã loại bỏ; sản phẩm đích là `plugins/lvt-online-exam/` |
 | Theme mặc định | Twenty Twenty-Five | Plugin mới **không phụ thuộc theme** |
 
 **Kết luận:** cần plugin mới, cấu trúc module hóa, custom tables — không mở rộng `lvt-exam`.
@@ -41,11 +41,10 @@ Công nghệ: WordPress, PHP 8.2+, MySQL, REST API, CSS/JS (Bootstrap hoặc Tai
 plugins/lvt-online-exam/
 ├── lvt-online-exam.php          # Entry point
 ├── uninstall.php
-├── composer.json                # Autoload PSR-4 + PhpSpreadsheet (sau)
 ├── readme.txt
 ├── src/
 │   ├── Plugin.php               # Boot, register modules
-│   ├── Autoloader.php           # Fallback nếu chưa chạy Composer
+│   ├── Autoloader.php           # Autoload thủ công (không Composer ở Foundation)
 │   ├── Core/
 │   │   ├── Container.php
 │   │   ├── Config.php
@@ -481,11 +480,11 @@ Sau mỗi giai đoạn code: kiểm tra PHP lint, JS, migration, quyền, respon
 
 ---
 
-## 9. Quyết định kỹ thuật mở (cần chốt trước F1)
+## 9. Quyết định kỹ thuật đã chốt
 
-1. **CSS framework:** Bootstrap 5 (CDN admin) hay Tailwind build? Đề xuất mặc định: **Bootstrap 5** cho admin nhanh, không khóa student UI.
-2. **Composer trong plugin:** bật ngay cho PSR-4, PhpSpreadsheet thêm khi ImportExport.
-3. **Giữ `plugins/lvt-exam` demo** đến khi plugin mới có student flow tương đương, rồi gỡ dần.
+1. **CSS framework:** Bootstrap 5 (CDN trên màn admin plugin).
+2. **Composer:** không bật trong Foundation; autoload thủ công. PhpSpreadsheet xem xét khi ImportExport.
+3. **Plugin demo `lvt-exam`:** đã bỏ.
 
 ---
 

@@ -1,41 +1,33 @@
 # LvtOnlineExam
 
-Thiết kế Foundation plugin **lvt-online-exam**: xem [`docs/architecture/foundation.md`](docs/architecture/foundation.md).
+Plugin WordPress **`lvt-online-exam`** — giai đoạn Foundation (Core, Database, Auth, Permissions, REST).
 
-Demo WordPress cục bộ (môi trường phát triển) giữ cấu trúc gốc: theme mặc định, bài viết (`post`), plugin demo `lvt-exam`, `wp-admin`.
+Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md)
 
-## Chạy
+## Quyết định đã chốt
+
+1. Admin CSS: **Bootstrap 5**
+2. **Không** dùng Composer/PSR-4 package — autoload thủ công trong plugin
+3. Đã **bỏ** plugin demo `lvt-exam`
+
+## Chạy môi trường
 
 ```bash
 bash scripts/cloud-install.sh
 bash scripts/cloud-start.sh
 ```
 
-`cloud-start.sh` tự mở một URL demo công khai qua Cloudflare Tunnel (không cần localhost trên máy bạn). URL được in ra khi start xong và lưu tại `/tmp/lvt-wordpress-demo.url`.
-
 | Việc | Giá trị |
 | --- | --- |
-| Trang chủ demo | URL `https://….trycloudflare.com` do `cloud-start.sh` in ra |
-| Quản trị | `<URL-demo>/wp-admin` |
-| Tài khoản | `demo` / `demo-lvt-2026` |
-
-Chỉ mở tunnel (khi WordPress đã chạy):
-
-```bash
-bash scripts/demo-tunnel.sh
-```
-
-## Cấu trúc
-
-| Thành phần | Vai trò |
-| --- | --- |
-| Theme `twentytwentyfive` | Giao diện đi kèm WordPress |
-| Bài viết (`post`) | Ba đề mẫu trên trang chủ dạng blog |
-| Plugin `plugins/lvt-exam` | Form trắc nghiệm gắn vào nội dung bài viết |
-| `compose.yaml` | WordPress 7.1.5 + MariaDB 11.4 |
-
-Kiểm tra nhanh:
+| Site | URL `trycloudflare.com` do start in ra (hoặc http://127.0.0.1:8080) |
+| Admin | `/wp-admin` · `demo` / `demo-lvt-2026` |
+| Plugin admin | WP Admin → **LVT Online Exam** |
+| REST health | `/wp-json/loe/v1/health` |
 
 ```bash
 bash scripts/smoke.sh
 ```
+
+## Plugin
+
+`plugins/lvt-online-exam/` — chưa có module nghiệp vụ (Classes, Questions, Exams, …).
