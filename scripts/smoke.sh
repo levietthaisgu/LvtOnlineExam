@@ -69,4 +69,64 @@ assert data.get("teacher_id") == 1, data
 print("ping ok")
 PY
 
+# Classes & Students CRUD
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/classes" \
+  -d '{"name":"Smoke Class 10A","code":"10A","academic_year":"2025-2026","status":"active"}' \
+  -o "$tmp/class.json"
+class_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/class.json").read_text())
+assert data.get("name") == "Smoke Class 10A", data
+assert data.get("student_count") == 0, data
+print(data["id"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/students" \
+  -d "{\"full_name\":\"Nguyen Van Smoke\",\"student_code\":\"SMK001\",\"email\":\"smoke@example.com\",\"class_id\":${class_id}}" \
+  -o "$tmp/student.json"
+student_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/student.json").read_text())
+assert data.get("full_name") == "Nguyen Van Smoke", data
+assert ${class_id} in data.get("class_ids", []), data
+print(data["id"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/classes/${class_id}/students" -o "$tmp/roster.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/roster.json").read_text())
+ids=[s["id"] for s in data.get("items", [])]
+assert ${student_id} in ids, data
+print("roster ok", len(ids))
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-classes" -o "$tmp/classes_page.html"
+grep -q 'data-loe-page="classes"' "$tmp/classes_page.html"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-students" -o "$tmp/students_page.html"
+grep -q 'data-loe-page="students"' "$tmp/students_page.html"
+print_admin_ok="$(python3 - <<'PY'
+print("admin pages ok")
+PY
+)"
+echo "$print_admin_ok"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/students/${student_id}" -o "$tmp/student_del.json"
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/classes/${class_id}" -o "$tmp/class_del.json"
+python3 - <<PY
+import json, pathlib
+assert json.loads(pathlib.Path("$tmp/student_del.json").read_text()).get("deleted") is True
+assert json.loads(pathlib.Path("$tmp/class_del.json").read_text()).get("deleted") is True
+print("cleanup ok")
+PY
+
 echo "Smoke test passed at ${base}"

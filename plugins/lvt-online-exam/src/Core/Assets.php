@@ -46,5 +46,15 @@ final class Assets implements Registerable
             LOE_VERSION,
             true
         );
+
+        wp_localize_script(
+            'loe-admin',
+            'loeAdmin',
+            array(
+                'restUrl' => esc_url_raw(rest_url('loe/v1')),
+                'nonce' => wp_create_nonce('wp_rest'),
+                'version' => LOE_VERSION,
+            )
+        );
     }
 }

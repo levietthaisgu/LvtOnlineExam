@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h1 class="h3 mb-1"><?php echo esc_html__('LVT Online Exam', 'lvt-online-exam'); ?></h1>
-                <p class="text-muted mb-0"><?php echo esc_html__('Foundation ready — business modules come next.', 'lvt-online-exam'); ?></p>
+                <p class="text-muted mb-0"><?php echo esc_html__('Foundation ready. Modules: Classes & Students.', 'lvt-online-exam'); ?></p>
             </div>
             <span class="badge text-bg-success"><?php echo esc_html(LOE_VERSION); ?></span>
         </div>
@@ -79,7 +79,17 @@ if (!defined('ABSPATH')) {
         </div>
 
         <div class="alert alert-info mb-0">
-            <?php echo esc_html__('No business CRUD in Foundation. Next: Classes & Students module.', 'lvt-online-exam'); ?>
+            <?php
+            echo esc_html__('Classes & Students đã mở.', 'lvt-online-exam');
+            echo ' ';
+            printf(
+                '<a href="%s">%s</a> · <a href="%s">%s</a>',
+                esc_url(admin_url('admin.php?page=lvt-online-exam-classes')),
+                esc_html__('Classes', 'lvt-online-exam'),
+                esc_url(admin_url('admin.php?page=lvt-online-exam-students')),
+                esc_html__('Students', 'lvt-online-exam')
+            );
+            ?>
         </div>
     </div>
 </div>

@@ -36,4 +36,36 @@ final class TeacherAuthMiddleware
 
         return true;
     }
+
+    public function canManageClasses($request = null): bool|WP_Error
+    {
+        return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::MANAGE_CLASSES, $request);
+    }
+
+    public function canManageStudents($request = null): bool|WP_Error
+    {
+        return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::MANAGE_STUDENTS, $request);
+    }
+
+    /**
+     * @param WP_REST_Request|null $request
+     */
+    private function requireCap(string $capability, $request = null): bool|WP_Error
+    {
+        unset($request);
+        $access = $this->canAccess();
+        if ($access !== true) {
+            return $access;
+        }
+
+        if (!$this->policy->requireCapability($capability)) {
+            return new WP_Error(
+                'loe_forbidden',
+                __('Missing required capability.', 'lvt-online-exam'),
+                array('status' => 403)
+            );
+        }
+
+        return true;
+    }
 }

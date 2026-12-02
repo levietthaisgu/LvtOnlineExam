@@ -90,4 +90,15 @@ final class Connection
 
         return false === $result ? 0 : (int) $result;
     }
+
+    /**
+     * @param array<string, mixed> $where
+     * @param array<int, string>|null $whereFormat
+     */
+    public function delete(string $logical, array $where, ?array $whereFormat = null): int
+    {
+        $result = $this->wpdb()->delete($this->table($logical), $where, $whereFormat);
+
+        return false === $result ? 0 : (int) $result;
+    }
 }
