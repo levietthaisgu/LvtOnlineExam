@@ -102,7 +102,12 @@
 
 .loe-lp-btn--light {
   background: #fff;
-  color: var(--loe-lp-secondary);
+  color: #0a4f8a;
+}
+
+.loe-lp-cta .loe-lp-btn--light {
+  color: #0a4f8a;
+  background: #fff;
 }
 
 /* Header */
@@ -658,6 +663,7 @@
   background-size: cover;
   background-position: center;
   color: #fff;
+  scroll-margin-top: 5.5rem;
 }
 
 .loe-lp-cta__grid {
@@ -681,8 +687,9 @@
   max-width: 36ch;
 }
 
-.loe-lp-cta__form-wrap {
-  scroll-margin-top: 6rem;
+.loe-lp-cta__form-wrap,
+#loe-register-form {
+  scroll-margin-top: 5.5rem;
 }
 
 .loe-lp-register {
