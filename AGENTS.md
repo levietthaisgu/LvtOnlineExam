@@ -16,6 +16,25 @@ Mọi màn hình **danh sách dạng bảng** (Teacher + Super Admin) phải tu�
 
 Chi tiết + class CSS/JS: [`docs/ui/list-grid-conventions.md`](docs/ui/list-grid-conventions.md).
 
+## Quy tắc nút Lọc (bắt buộc)
+
+Nút submit lọc/tìm trên form danh sách:
+
+1. **Width vừa nội dung** — không `w-100`; bọc `col-auto` (hoặc tương đương), nút `width: auto`.
+2. **Màu xanh lá** — class `btn btn-success loe-btn-filter`.
+3. **Icon kính lúp phía trước** — `<span class="dashicons dashicons-search" aria-hidden="true"></span>` rồi mới text `Lọc` / `Tìm`.
+
+Ví dụ:
+
+```html
+<div class="col-auto">
+  <button type="submit" class="btn btn-success loe-btn-filter">
+    <span class="dashicons dashicons-search" aria-hidden="true"></span>
+    <?php echo esc_html__('Lọc', 'lvt-online-exam'); ?>
+  </button>
+</div>
+```
+
 ## Ngôn ngữ UI Teacher
 
 - Giữ tên menu cha **LVT Online Exam**.

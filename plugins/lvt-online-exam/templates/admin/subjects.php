@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
                         <span><?php echo esc_html__('Môn học', 'lvt-online-exam'); ?></span>
                         <form class="d-flex gap-2" id="loe-subject-filters">
                             <input type="search" class="form-control form-control-sm" id="loe-subject-search" placeholder="<?php echo esc_attr__('Tìm môn…', 'lvt-online-exam'); ?>" />
-                            <button type="submit" class="btn btn-sm btn-outline-secondary"><?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
+                            <button type="submit" class="btn btn-sm btn-success loe-btn-filter"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
                         </form>
                     </div>
                     <div class="table-responsive">

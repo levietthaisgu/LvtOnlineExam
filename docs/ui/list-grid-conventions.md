@@ -52,3 +52,10 @@ Khi render row: gắn `data-sort-value` trên `<td>` cho cột sortable nếu te
 3. Reload danh sách  
 
 Không copy quan hệ nặng (lượt thi, kết quả) trừ khi module quy định rõ.
+
+## Nút Lọc / Tìm
+
+- Class: `btn btn-success loe-btn-filter`
+- Không kéo full width (`w-100` cấm)
+- Icon: `dashicons-search` trước label
+- Cột bọc: `col-auto`

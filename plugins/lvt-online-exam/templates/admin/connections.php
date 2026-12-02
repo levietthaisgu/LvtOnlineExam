@@ -54,7 +54,7 @@ if (!defined('ABSPATH')) {
         <div class="tab-pane fade show active" id="loe-conn-discover">
             <form class="row g-2 mb-3" id="loe-conn-discover-form">
                 <div class="col-md-6"><input type="search" class="form-control" id="loe-conn-discover-q" placeholder="<?php echo esc_attr__('Tìm theo tên hoặc username…', 'lvt-online-exam'); ?>" /></div>
-                <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit"><?php echo esc_html__('Tìm', 'lvt-online-exam'); ?></button></div>
+                <div class="col-auto"><button class="btn btn-success loe-btn-filter" type="submit"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php echo esc_html__('Tìm', 'lvt-online-exam'); ?></button></div>
             </form>
             <div id="loe-conn-discover-grid" class="loe-conn-grid"></div>
             <div class="d-flex justify-content-between align-items-center mt-3">
@@ -69,7 +69,7 @@ if (!defined('ABSPATH')) {
         <div class="tab-pane fade" id="loe-conn-connected">
             <form class="row g-2 mb-3" id="loe-conn-connected-form">
                 <div class="col-md-6"><input type="search" class="form-control" id="loe-conn-connected-q" placeholder="<?php echo esc_attr__('Tìm giáo viên đã kết nối…', 'lvt-online-exam'); ?>" /></div>
-                <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit"><?php echo esc_html__('Tìm', 'lvt-online-exam'); ?></button></div>
+                <div class="col-auto"><button class="btn btn-success loe-btn-filter" type="submit"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php echo esc_html__('Tìm', 'lvt-online-exam'); ?></button></div>
             </form>
             <div id="loe-conn-connected-grid" class="loe-conn-grid"></div>
             <div class="d-flex justify-content-between align-items-center mt-3">

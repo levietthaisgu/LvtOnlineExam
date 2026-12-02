@@ -43,8 +43,11 @@ if (!defined('ABSPATH')) {
                             <option value=""><?php echo esc_html__('Tất cả môn', 'lvt-online-exam'); ?></option>
                         </select>
                     </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-outline-secondary w-100"><?php echo esc_html__('Lọc', 'lvt-online-exam'); ?></button>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-success loe-btn-filter">
+                            <span class="dashicons dashicons-search" aria-hidden="true"></span>
+                            <?php echo esc_html__('Lọc', 'lvt-online-exam'); ?>
+                        </button>
                     </div>
                 </form>
             </div>

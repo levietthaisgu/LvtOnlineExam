@@ -307,3 +307,22 @@ body.modal-open .modal-backdrop {
     min-width: 640px;
   }
 }
+
+/* Filter / search submit — see AGENTS.md */
+.loe-admin .loe-btn-filter {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  padding-inline: 0.9rem;
+}
+
+.loe-admin .loe-btn-filter .dashicons {
+  width: 1.1rem;
+  height: 1.1rem;
+  font-size: 1.1rem;
+  line-height: 1.1rem;
+  margin-top: 0;
+}
