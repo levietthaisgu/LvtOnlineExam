@@ -191,4 +191,18 @@ final class AttemptRepository extends AbstractRepository
 
         return $this->db->getRow("SELECT * FROM {$table} WHERE attempt_id = %d LIMIT 1", $attemptId);
     }
+
+    public function countPendingEssays(int $attemptId): int
+    {
+        $questions = $this->db->table(TableNames::ATTEMPT_QUESTIONS);
+        $answers = $this->db->table(TableNames::ATTEMPT_ANSWERS);
+
+        return (int) $this->db->getVar(
+            "SELECT COUNT(*) FROM {$questions} q
+             LEFT JOIN {$answers} a ON a.attempt_question_id = q.id AND a.attempt_id = q.attempt_id
+             WHERE q.attempt_id = %d AND q.type = %s AND (a.id IS NULL OR a.graded_by IS NULL)",
+            $attemptId,
+            'essay'
+        );
+    }
 }

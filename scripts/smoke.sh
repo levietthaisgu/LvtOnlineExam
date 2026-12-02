@@ -352,6 +352,122 @@ curl -fsSL "$base/loe/exam/${exam_slug}" -o "$tmp/exam_public_page.html"
 grep -q 'id="loe-exam-app"' "$tmp/exam_public_page.html"
 echo "public exam page ok"
 
+# Grading — essay question + grade-essay
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/questions" \
+  -d '{"stem":"Trình bày định nghĩa nguyên hàm.","type":"essay","options":[]}' \
+  -o "$tmp/question_essay.json"
+essay_qid="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/question_essay.json").read_text())
+assert data.get("type") == "essay", data
+print(data["id"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/exams" \
+  -d "{\"title\":\"Đề chấm tự luận ${uniq}\",\"duration_minutes\":20,\"subject_id\":${subject_id},\"question_ids\":[${question_id},${essay_qid}]}" \
+  -o "$tmp/exam_essay.json"
+essay_exam_id="$(python3 - <<PY
+import json, pathlib
+print(json.loads(pathlib.Path("$tmp/exam_essay.json").read_text())["id"])
+PY
+)"
+essay_exam_slug="$(python3 - <<PY
+import json, pathlib
+print(json.loads(pathlib.Path("$tmp/exam_essay.json").read_text())["public_slug"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X POST \
+  "$base/wp-json/loe/v1/exams/${essay_exam_id}/publish" -o /dev/null
+
+curl -fsS -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/public/exams/${essay_exam_slug}/start" \
+  -d '{"student_name":"Essay Student","student_code":"ES-01"}' \
+  -o "$tmp/essay_attempt.json"
+essay_token="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/essay_attempt.json").read_text())
+assert data.get("attempt_token"), data
+print(data["attempt_token"])
+PY
+)"
+essay_aq="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/essay_attempt.json").read_text())
+aq=next(q for q in data["questions"] if q["type"]=="essay")
+print(aq["attempt_question_id"])
+PY
+)"
+
+curl -fsS -H "Content-Type: application/json" -H "X-LOE-Attempt-Token: ${essay_token}" \
+  -X PATCH "$base/wp-json/loe/v1/attempts/current" \
+  -d "{\"answers\":[{\"attempt_question_id\":${essay_aq},\"answer\":{\"text\":\"Nguyên hàm là họ hàm số có đạo hàm bằng f(x).\"}}]}" \
+  -o /dev/null
+
+curl -fsS -H "Content-Type: application/json" -H "X-LOE-Attempt-Token: ${essay_token}" \
+  -X POST "$base/wp-json/loe/v1/attempts/submit" -d '{}' -o "$tmp/essay_submit.json"
+essay_attempt_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/essay_submit.json").read_text())
+assert data.get("status") == "submitted", data
+assert data.get("result", {}).get("status") == "partial", data
+print(data["attempt_id"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/attempts/${essay_attempt_id}" -o "$tmp/essay_detail.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/essay_detail.json").read_text())
+assert data.get("pending_essays", 0) >= 1, data
+essay=next(q for q in data["questions"] if q["type"]=="essay")
+assert essay.get("pending_essay") is True, essay
+assert essay.get("answer", {}).get("text"), essay
+print("essay detail pending ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/attempts/${essay_attempt_id}/grade-essay" \
+  -d "{\"attempt_question_id\":${essay_aq},\"score\":1,\"feedback\":\"Đạt\"}" \
+  -o "$tmp/essay_graded.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/essay_graded.json").read_text())
+assert data.get("status") == "graded", data
+assert data.get("pending_essays") == 0, data
+assert data.get("result", {}).get("status") == "final", data
+essay=next(q for q in data["questions"] if q["type"]=="essay")
+assert essay.get("score") == 1, essay
+assert essay.get("feedback") == "Đạt", essay
+assert essay.get("pending_essay") is False, essay
+print("grade-essay ok", data["result"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/exams/${essay_exam_id}/results" -o "$tmp/essay_results.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/essay_results.json").read_text())
+assert data.get("total", 0) >= 1, data
+item=data["items"][0]
+assert item.get("result", {}).get("status") == "final", item
+print("exam results ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-grading" -o "$tmp/grading_page.html"
+grep -q 'data-loe-page="grading"' "$tmp/grading_page.html"
+echo "grading admin ok"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/exams/${essay_exam_id}" -o /dev/null
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/questions/${essay_qid}" -o /dev/null
+
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/exams/${exam_id}" -o "$tmp/exam_del.json"
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
