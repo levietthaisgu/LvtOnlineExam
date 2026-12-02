@@ -1,6 +1,6 @@
 # LvtOnlineExam
 
-Plugin WordPress **`lvt-online-exam`** — Foundation + Classes/Students + Subjects/Topics + **Questions**.
+Plugin WordPress **`lvt-online-exam`** — Foundation → Classes → Subjects → Questions → **Exams**.
 
 Thiết kế: [`docs/architecture/foundation.md`](docs/architecture/foundation.md)
 
@@ -21,8 +21,8 @@ bash scripts/cloud-start.sh
 | --- | --- |
 | Site | URL `trycloudflare.com` do start in ra (hoặc http://127.0.0.1:8080) |
 | Admin | `/wp-admin` · `demo` / `demo-lvt-2026` |
-| Plugin admin | WP Admin → **LVT Online Exam** → Classes / Students / Subjects / Questions |
-| REST | `/wp-json/loe/v1/…` classes, students, subjects, topics, questions |
+| Plugin admin | WP Admin → **LVT Online Exam** → … / Questions / Exams |
+| REST | `/wp-json/loe/v1/…` + `/public/exams/{slug}` |
 
 ```bash
 bash scripts/smoke.sh
@@ -30,4 +30,4 @@ bash scripts/smoke.sh
 
 ## Plugin
 
-`plugins/lvt-online-exam/` — đã có Classes, Students, Subjects, Questions; tiếp theo Exams.
+`plugins/lvt-online-exam/` — đã có Classes → Exams; tiếp theo Attempts (làm bài HS).

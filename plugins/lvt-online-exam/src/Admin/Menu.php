@@ -7,6 +7,7 @@ namespace LVT\OnlineExam\Admin;
 use LVT\OnlineExam\Admin\Controllers\ClassesPageController;
 use LVT\OnlineExam\Admin\Controllers\DashboardPlaceholderController;
 use LVT\OnlineExam\Admin\Controllers\StudentsPageController;
+use LVT\OnlineExam\Admin\Controllers\ExamsPageController;
 use LVT\OnlineExam\Admin\Controllers\QuestionsPageController;
 use LVT\OnlineExam\Admin\Controllers\SubjectsPageController;
 use LVT\OnlineExam\Core\Registerable;
@@ -74,6 +75,15 @@ final class Menu implements Registerable
             Capabilities::MANAGE_QUESTIONS,
             'lvt-online-exam-questions',
             array(new QuestionsPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Exams', 'lvt-online-exam'),
+            __('Exams', 'lvt-online-exam'),
+            Capabilities::MANAGE_EXAMS,
+            'lvt-online-exam-exams',
+            array(new ExamsPageController(), 'render')
         );
     }
 }

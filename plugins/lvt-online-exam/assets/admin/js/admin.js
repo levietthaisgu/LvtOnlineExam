@@ -1034,6 +1034,354 @@
       });
   }
 
+  function initExams(root) {
+    var state = {
+      page: 1,
+      perPage: 20,
+      search: '',
+      status: '',
+      total: 0,
+      subjects: [],
+      classes: [],
+      bank: [],
+      selectedIds: []
+    };
+    var rows = root.querySelector('#loe-exam-rows');
+    var meta = root.querySelector('#loe-exam-meta');
+    var alertEl = root.querySelector('#loe-alert');
+    var modalEl = root.querySelector('#loe-exam-modal');
+    var modal = window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
+    var subjectSelect = root.querySelector('#loe-exam-subject');
+    var classSelect = root.querySelector('#loe-exam-class');
+    var picker = root.querySelector('#loe-exam-question-picker');
+    var publishBtn = root.querySelector('#loe-exam-publish');
+    var closeBtn = root.querySelector('#loe-exam-close');
+
+    var statusLabels = {
+      draft: 'Nháp',
+      published: 'Đã xuất bản',
+      closed: 'Đã đóng'
+    };
+    var typeLabels = {
+      multiple: 'Trắc nghiệm',
+      multi: 'Nhiều đáp án',
+      true_false: 'Đúng/Sai',
+      fill: 'Điền khuyết',
+      essay: 'Tự luận'
+    };
+
+    function updateSelectedMeta() {
+      root.querySelector('#loe-exam-selected-meta').textContent = state.selectedIds.length + ' câu';
+    }
+
+    function renderPicker() {
+      if (!state.bank.length) {
+        picker.innerHTML = '<div class="text-muted small">Chưa có câu hỏi trong ngân hàng.</div>';
+        return;
+      }
+      picker.innerHTML = state.bank
+        .map(function (q) {
+          var checked = state.selectedIds.indexOf(q.id) !== -1 ? ' checked' : '';
+          var stem = q.stem.length > 90 ? q.stem.slice(0, 90) + '…' : q.stem;
+          return (
+            '<label class="d-flex gap-2 align-items-start border-bottom py-2 mb-0">' +
+            '<input type="checkbox" class="form-check-input mt-1" data-qid="' +
+            q.id +
+            '"' +
+            checked +
+            ' />' +
+            '<span><span class="badge text-bg-light border me-1">' +
+            esc(typeLabels[q.type] || q.type) +
+            '</span>' +
+            esc(stem) +
+            ' <span class="text-muted">(' +
+            esc(q.default_score) +
+            'đ)</span></span></label>'
+          );
+        })
+        .join('');
+      updateSelectedMeta();
+    }
+
+    function loadLookups() {
+      return Promise.all([
+        api('/subjects?per_page=100'),
+        api('/classes?per_page=100'),
+        api('/questions?per_page=100')
+      ]).then(function (results) {
+        state.subjects = results[0].items || [];
+        state.classes = results[1].items || [];
+        state.bank = results[2].items || [];
+        var sHtml = '<option value="">— Không —</option>';
+        state.subjects.forEach(function (s) {
+          sHtml += '<option value="' + s.id + '">' + esc(s.name) + '</option>';
+        });
+        subjectSelect.innerHTML = sHtml;
+        var cHtml = '<option value="">— Không —</option>';
+        state.classes.forEach(function (c) {
+          cHtml += '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+        });
+        classSelect.innerHTML = cHtml;
+        renderPicker();
+      });
+    }
+
+    function load() {
+      hideAlert(alertEl);
+      var q =
+        '/exams?page=' +
+        state.page +
+        '&per_page=' +
+        state.perPage +
+        '&search=' +
+        encodeURIComponent(state.search) +
+        '&status=' +
+        encodeURIComponent(state.status);
+      return api(q)
+        .then(function (data) {
+          state.total = data.total || 0;
+          if (!data.items || !data.items.length) {
+            rows.innerHTML = '<tr><td colspan="6" class="text-muted">Chưa có đề thi nào.</td></tr>';
+          } else {
+            rows.innerHTML = data.items
+              .map(function (item) {
+                return (
+                  '<tr data-id="' +
+                  item.id +
+                  '">' +
+                  '<td>' +
+                  esc(item.title) +
+                  '</td>' +
+                  '<td><code>' +
+                  esc(item.public_slug) +
+                  '</code></td>' +
+                  '<td>' +
+                  esc(item.question_count) +
+                  '</td>' +
+                  '<td>' +
+                  esc(item.total_score) +
+                  '</td>' +
+                  '<td><span class="badge text-bg-light border">' +
+                  esc(statusLabels[item.status] || item.status) +
+                  '</span></td>' +
+                  '<td class="text-end text-nowrap">' +
+                  '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
+                  (item.status === 'draft'
+                    ? '<button type="button" class="btn btn-sm btn-outline-success me-1 loe-publish">Xuất bản</button>'
+                    : '') +
+                  (item.status === 'published'
+                    ? '<button type="button" class="btn btn-sm btn-outline-warning me-1 loe-close">Đóng</button>'
+                    : '') +
+                  '<button type="button" class="btn btn-sm btn-outline-danger loe-del">Xóa</button>' +
+                  '</td></tr>'
+                );
+              })
+              .join('');
+          }
+          meta.textContent = 'Tổng ' + state.total + ' · trang ' + state.page;
+          root.querySelector('#loe-exam-prev').disabled = state.page <= 1;
+          root.querySelector('#loe-exam-next').disabled = state.page * state.perPage >= state.total;
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    function openForm(item) {
+      root.querySelector('#loe-exam-id').value = item ? item.id : '';
+      root.querySelector('#loe-exam-title').value = item ? item.title : '';
+      root.querySelector('#loe-exam-description').value = item && item.description ? item.description : '';
+      subjectSelect.value = item && item.subject_id ? String(item.subject_id) : '';
+      root.querySelector('#loe-exam-duration').value = item && item.duration_minutes ? item.duration_minutes : '';
+      root.querySelector('#loe-exam-pass').value = item && item.pass_score != null ? item.pass_score : '';
+      root.querySelector('#loe-exam-shuffle-q').checked = !!(item && item.shuffle_questions);
+      root.querySelector('#loe-exam-shuffle-o').checked = !!(item && item.shuffle_options);
+      classSelect.value = '';
+      if (item && item.assignments && item.assignments.length) {
+        var cls = item.assignments.find(function (a) {
+          return a.class_id;
+        });
+        if (cls) classSelect.value = String(cls.class_id);
+      }
+      state.selectedIds = item && item.questions
+        ? item.questions.map(function (q) {
+            return q.question_id;
+          })
+        : [];
+      root.querySelector('#loe-exam-modal-title').textContent = item ? 'Sửa đề thi' : 'Thêm đề thi';
+      publishBtn.classList.toggle('d-none', !(item && item.status === 'draft'));
+      closeBtn.classList.toggle('d-none', !(item && item.status === 'published'));
+      renderPicker();
+      if (modal) modal.show();
+    }
+
+    picker.addEventListener('change', function (e) {
+      var input = e.target.closest('input[data-qid]');
+      if (!input) return;
+      var qid = Number(input.getAttribute('data-qid'));
+      var idx = state.selectedIds.indexOf(qid);
+      if (input.checked && idx === -1) state.selectedIds.push(qid);
+      if (!input.checked && idx !== -1) state.selectedIds.splice(idx, 1);
+      updateSelectedMeta();
+    });
+
+    root.querySelector('#loe-exam-new').addEventListener('click', function () {
+      openForm(null);
+    });
+
+    root.querySelector('#loe-exam-filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.search = root.querySelector('#loe-exam-search').value.trim();
+      state.status = root.querySelector('#loe-exam-status-filter').value;
+      state.page = 1;
+      load();
+    });
+
+    root.querySelector('#loe-exam-prev').addEventListener('click', function () {
+      if (state.page > 1) {
+        state.page -= 1;
+        load();
+      }
+    });
+    root.querySelector('#loe-exam-next').addEventListener('click', function () {
+      state.page += 1;
+      load();
+    });
+
+    rows.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      var tr = btn.closest('tr[data-id]');
+      if (!tr) return;
+      var id = tr.getAttribute('data-id');
+      if (btn.classList.contains('loe-edit')) {
+        api('/exams/' + id)
+          .then(openForm)
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-publish')) {
+        api('/exams/' + id + '/publish', { method: 'POST', body: '{}' })
+          .then(function () {
+            showAlert(alertEl, 'Đã xuất bản đề thi.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-close')) {
+        api('/exams/' + id + '/close', { method: 'POST', body: '{}' })
+          .then(function () {
+            showAlert(alertEl, 'Đã đóng đề thi.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+      if (btn.classList.contains('loe-del')) {
+        if (!window.confirm('Xóa đề thi #' + id + '?')) return;
+        api('/exams/' + id, { method: 'DELETE' })
+          .then(function () {
+            showAlert(alertEl, 'Đã xóa đề thi.', 'success');
+            load();
+          })
+          .catch(function (err) {
+            showAlert(alertEl, err.message, 'danger');
+          });
+      }
+    });
+
+    function saveExam(thenPublish) {
+      var id = root.querySelector('#loe-exam-id').value;
+      var payload = {
+        title: root.querySelector('#loe-exam-title').value.trim(),
+        description: root.querySelector('#loe-exam-description').value.trim(),
+        subject_id: subjectSelect.value ? Number(subjectSelect.value) : null,
+        duration_minutes: root.querySelector('#loe-exam-duration').value
+          ? Number(root.querySelector('#loe-exam-duration').value)
+          : null,
+        pass_score: root.querySelector('#loe-exam-pass').value
+          ? Number(root.querySelector('#loe-exam-pass').value)
+          : null,
+        shuffle_questions: root.querySelector('#loe-exam-shuffle-q').checked,
+        shuffle_options: root.querySelector('#loe-exam-shuffle-o').checked,
+        question_ids: state.selectedIds.slice()
+      };
+      var req = id
+        ? api('/exams/' + id, { method: 'PATCH', body: JSON.stringify(payload) })
+        : api('/exams', { method: 'POST', body: JSON.stringify(payload) });
+      return req
+        .then(function (exam) {
+          var classId = classSelect.value;
+          if (!classId) return exam;
+          var already =
+            exam.assignments &&
+            exam.assignments.some(function (a) {
+              return String(a.class_id) === String(classId);
+            });
+          if (already) return exam;
+          return api('/exams/' + exam.id + '/assignments', {
+            method: 'POST',
+            body: JSON.stringify({ class_id: Number(classId) })
+          }).then(function () {
+            return exam;
+          });
+        })
+        .then(function (exam) {
+          if (!thenPublish) return exam;
+          return api('/exams/' + exam.id + '/publish', { method: 'POST', body: '{}' });
+        });
+    }
+
+    root.querySelector('#loe-exam-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveExam(false)
+        .then(function () {
+          if (modal) modal.hide();
+          showAlert(alertEl, 'Đã lưu đề thi.', 'success');
+          load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    publishBtn.addEventListener('click', function () {
+      saveExam(true)
+        .then(function () {
+          if (modal) modal.hide();
+          showAlert(alertEl, 'Đã xuất bản đề thi.', 'success');
+          load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    closeBtn.addEventListener('click', function () {
+      var id = root.querySelector('#loe-exam-id').value;
+      if (!id) return;
+      api('/exams/' + id + '/close', { method: 'POST', body: '{}' })
+        .then(function () {
+          if (modal) modal.hide();
+          showAlert(alertEl, 'Đã đóng đề thi.', 'success');
+          load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    loadLookups()
+      .then(load)
+      .catch(function (err) {
+        showAlert(alertEl, err.message, 'danger');
+      });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var root = document.querySelector('.loe-admin[data-loe-page]');
     if (!root) return;
@@ -1042,5 +1390,6 @@
     if (page === 'students') initStudents(root);
     if (page === 'subjects') initSubjects(root);
     if (page === 'questions') initQuestions(root);
+    if (page === 'exams') initExams(root);
   });
 })();

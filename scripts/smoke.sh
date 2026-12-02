@@ -219,6 +219,64 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
 grep -q 'data-loe-page="questions"' "$tmp/questions_page.html"
 echo "questions admin ok"
 
+# Exams
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/exams" \
+  -d "{\"title\":\"Đề smoke 15 phút\",\"duration_minutes\":15,\"subject_id\":${subject_id},\"question_ids\":[${question_id},${tf_id}]}" \
+  -o "$tmp/exam.json"
+exam_id="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/exam.json").read_text())
+assert data.get("title") == "Đề smoke 15 phút", data
+assert data.get("status") == "draft", data
+assert data.get("question_count") == 2, data
+assert data.get("total_score") > 0, data
+assert data.get("public_slug"), data
+print(data["id"])
+PY
+)"
+exam_slug="$(python3 - <<PY
+import json, pathlib
+print(json.loads(pathlib.Path("$tmp/exam.json").read_text())["public_slug"])
+PY
+)"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/exams/${exam_id}/assignments" \
+  -d "{\"class_id\":${class_id}}" \
+  -o "$tmp/exam_assign.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/exam_assign.json").read_text())
+assert data.get("class_id") == ${class_id}, data
+print("exam assign ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X POST \
+  "$base/wp-json/loe/v1/exams/${exam_id}/publish" -o "$tmp/exam_pub.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/exam_pub.json").read_text())
+assert data.get("status") == "published", data
+print("exam publish ok")
+PY
+
+curl -fsSL "$base/wp-json/loe/v1/public/exams/${exam_slug}" -o "$tmp/exam_public.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/exam_public.json").read_text())
+assert data.get("status") == "published", data
+assert data.get("question_count") == 2, data
+print("exam public ok")
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-exams" -o "$tmp/exams_page.html"
+grep -q 'data-loe-page="exams"' "$tmp/exams_page.html"
+echo "exams admin ok"
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
+  "$base/wp-json/loe/v1/exams/${exam_id}" -o "$tmp/exam_del.json"
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/questions/${question_id}" -o "$tmp/question_del.json"
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
@@ -233,6 +291,7 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/subjects/${subject_id}" -o "$tmp/subject_del.json"
 python3 - <<PY
 import json, pathlib
+assert json.loads(pathlib.Path("$tmp/exam_del.json").read_text()).get("deleted") is True
 assert json.loads(pathlib.Path("$tmp/question_del.json").read_text()).get("deleted") is True
 assert json.loads(pathlib.Path("$tmp/student_del.json").read_text()).get("deleted") is True
 assert json.loads(pathlib.Path("$tmp/class_del.json").read_text()).get("deleted") is True
