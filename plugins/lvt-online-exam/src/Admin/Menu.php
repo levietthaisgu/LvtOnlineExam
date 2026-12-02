@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace LVT\OnlineExam\Admin;
 
+use LVT\OnlineExam\Admin\Controllers\ClassesPageController;
 use LVT\OnlineExam\Admin\Controllers\DashboardPlaceholderController;
+use LVT\OnlineExam\Admin\Controllers\StudentsPageController;
 use LVT\OnlineExam\Core\Registerable;
 use LVT\OnlineExam\Permissions\Capabilities;
 
@@ -25,6 +27,33 @@ final class Menu implements Registerable
             array(new DashboardPlaceholderController(), 'render'),
             'dashicons-welcome-learn-more',
             58
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Foundation', 'lvt-online-exam'),
+            __('Foundation', 'lvt-online-exam'),
+            Capabilities::ACCESS_DASHBOARD,
+            'lvt-online-exam',
+            array(new DashboardPlaceholderController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Classes', 'lvt-online-exam'),
+            __('Classes', 'lvt-online-exam'),
+            Capabilities::MANAGE_CLASSES,
+            'lvt-online-exam-classes',
+            array(new ClassesPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Students', 'lvt-online-exam'),
+            __('Students', 'lvt-online-exam'),
+            Capabilities::MANAGE_STUDENTS,
+            'lvt-online-exam-students',
+            array(new StudentsPageController(), 'render')
         );
     }
 }

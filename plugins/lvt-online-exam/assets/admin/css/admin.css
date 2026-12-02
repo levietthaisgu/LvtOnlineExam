@@ -22,3 +22,7 @@
 .loe-admin dt {
   white-space: nowrap;
 }
+
+.loe-admin .modal .form-select {
+  width: 100%;
+}
