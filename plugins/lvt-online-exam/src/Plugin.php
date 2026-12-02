@@ -11,7 +11,9 @@ use LVT\OnlineExam\Core\Assets;
 use LVT\OnlineExam\Core\Container;
 use LVT\OnlineExam\Core\Hooks;
 use LVT\OnlineExam\Database\Migrator;
+use LVT\OnlineExam\Modules\Landing\LandingService;
 use LVT\OnlineExam\PublicSite\ExamRoutes;
+use LVT\OnlineExam\PublicSite\LandingRoutes;
 use LVT\OnlineExam\Rest\RestServiceProvider;
 
 /**
@@ -49,6 +51,7 @@ final class Plugin
         if (!get_option('loe_installed_at')) {
             add_option('loe_installed_at', gmdate('Y-m-d H:i:s'), '', false);
         }
+        (new LandingService())->ensureDefaults();
         flush_rewrite_rules();
     }
 
@@ -69,14 +72,17 @@ final class Plugin
         $hooks->register(new RestServiceProvider());
         $hooks->register(new Menu());
         $hooks->register(new ExamRoutes());
+        $hooks->register(new LandingRoutes());
         $hooks->register(new AuthHooks());
         $hooks->boot();
 
-        // Flush after ExamRoutes::addRewrite runs on init (priority 10).
+        (new LandingService())->ensureDefaults();
+
+        // Flush after rewrite registration on init (priority 10).
         add_action('init', static function (): void {
-            if (get_option('loe_rewrite_version') !== 'attempts-1') {
+            if (get_option('loe_rewrite_version') !== 'landing-1') {
                 flush_rewrite_rules(false);
-                update_option('loe_rewrite_version', 'attempts-1', false);
+                update_option('loe_rewrite_version', 'landing-1', false);
             }
         }, 99);
     }

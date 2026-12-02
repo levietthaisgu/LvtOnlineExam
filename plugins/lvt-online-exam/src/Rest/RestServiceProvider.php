@@ -14,6 +14,7 @@ use LVT\OnlineExam\Rest\Controllers\AttemptsController;
 use LVT\OnlineExam\Rest\Controllers\ExamsController;
 use LVT\OnlineExam\Rest\Controllers\GradingController;
 use LVT\OnlineExam\Rest\Controllers\ImportExportController;
+use LVT\OnlineExam\Rest\Controllers\LandingController;
 use LVT\OnlineExam\Rest\Controllers\LibraryController;
 use LVT\OnlineExam\Rest\Controllers\QuestionsController;
 use LVT\OnlineExam\Rest\Controllers\SubjectsController;
@@ -43,5 +44,6 @@ final class RestServiceProvider implements Registerable
         (new ImportExportController())->register();
         (new LibraryController())->register();
         (new SuperAdminController())->register();
+        (new LandingController())->register();
     }
 }

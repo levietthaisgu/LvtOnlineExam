@@ -46,5 +46,9 @@ foreach ($tables as $table) {
 delete_option('loe_db_version');
 delete_option('loe_installed_at');
 delete_option('loe_settings');
+delete_option('loe_rewrite_version');
+delete_option('loe_landing_draft');
+delete_option('loe_landing_published');
+delete_option('loe_landing_meta');
 
 remove_role('loe_teacher');

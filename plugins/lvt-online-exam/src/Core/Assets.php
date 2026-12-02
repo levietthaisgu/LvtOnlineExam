@@ -57,5 +57,16 @@ final class Assets implements Registerable
                 'version' => LOE_VERSION,
             )
         );
+
+        if (str_contains($hook, 'lvt-online-exam-sa-landing')) {
+            wp_enqueue_media();
+            wp_enqueue_script(
+                'loe-landing-editor',
+                LOE_PLUGIN_URL . 'assets/landing-page/js/landing-page-editor.js',
+                array('loe-admin', 'jquery'),
+                LOE_VERSION,
+                true
+            );
+        }
     }
 }
