@@ -39,11 +39,12 @@ if (!defined('ABSPATH')) {
                                     <th><?php echo esc_html__('Tên', 'lvt-online-exam'); ?></th>
                                     <th><?php echo esc_html__('Mã', 'lvt-online-exam'); ?></th>
                                     <th><?php echo esc_html__('Chủ đề', 'lvt-online-exam'); ?></th>
+                                    <th><?php echo esc_html__('Trạng thái', 'lvt-online-exam'); ?></th>
                                     <th class="text-end"></th>
                                 </tr>
                             </thead>
                             <tbody id="loe-subject-rows">
-                                <tr><td colspan="4" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
+                                <tr><td colspan="5" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
                             </tbody>
                         </table>
                     </div>

@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LOE_VERSION', '1.2.6-connections');
+define('LOE_VERSION', '1.2.7-connections');
 define('LOE_DB_VERSION', 4);
 define('LOE_PLUGIN_FILE', __FILE__);
 define('LOE_PLUGIN_DIR', plugin_dir_path(__FILE__));

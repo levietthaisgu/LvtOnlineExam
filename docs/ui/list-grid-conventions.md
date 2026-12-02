@@ -59,3 +59,14 @@ Không copy quan hệ nặng (lượt thi, kết quả) trừ khi module quy đ�
 - Không kéo full width (`w-100` cấm)
 - Icon: `dashicons-search` trước label
 - Cột bọc: `col-auto`
+
+## Badge trạng thái / loại
+
+Không dùng `badge text-bg-light` cho trạng thái hoặc loại câu hỏi. Dùng helpers:
+
+- `loeStatusBadge(status, label?)`
+- `loeTypeBadge(type, label?)`
+- `loeShareStatusBadge(visibility, moderation)` — badge riêng cho chia sẻ + kiểm duyệt
+- `loeBadge(label, tone)` — fallback khi cần tone tùy chỉnh
+
+Bảng màu: xem `AGENTS.md` → “Quy tắc màu badge trạng thái / loại”.

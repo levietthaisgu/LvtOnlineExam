@@ -116,6 +116,102 @@
     return map[key] || value || '';
   }
 
+  /** Colored status / type badges — see AGENTS.md */
+  function loeBadge(label, tone, extraClass) {
+    var t = tone || 'secondary';
+    return (
+      '<span class="badge text-bg-' +
+      t +
+      ' loe-badge' +
+      (extraClass ? ' ' + extraClass : '') +
+      '">' +
+      esc(label == null ? '' : label) +
+      '</span>'
+    );
+  }
+
+  function loeStatusTone(status) {
+    var key = String(status || '').toLowerCase();
+    var map = {
+      active: 'success',
+      archived: 'secondary',
+      inactive: 'secondary',
+      suspended: 'danger',
+      draft: 'secondary',
+      published: 'success',
+      closed: 'warning',
+      pending: 'warning',
+      approved: 'success',
+      rejected: 'danger',
+      hidden: 'dark',
+      in_progress: 'info',
+      submitted: 'primary',
+      graded: 'success',
+      expired: 'secondary',
+      partial: 'warning',
+      final: 'success',
+      success: 'success',
+      failed: 'danger'
+    };
+    return map[key] || 'secondary';
+  }
+
+  function loeVisibilityTone(value) {
+    return String(value || 'private').toLowerCase() === 'public' ? 'info' : 'secondary';
+  }
+
+  function loeModerationTone(value) {
+    var key = String(value || '').toLowerCase();
+    if (key === 'approved') return 'success';
+    if (key === 'pending') return 'warning';
+    if (key === 'rejected') return 'danger';
+    if (key === 'hidden') return 'dark';
+    return 'secondary';
+  }
+
+  function loeTypeTone(type) {
+    var key = String(type || '').toLowerCase();
+    var map = {
+      multiple: 'primary',
+      multi: 'info',
+      true_false: 'success',
+      fill: 'warning',
+      essay: 'danger'
+    };
+    return map[key] || 'secondary';
+  }
+
+  function loeTypeLabel(type) {
+    var key = String(type || '');
+    var map = {
+      multiple: 'Trắc nghiệm',
+      multi: 'Nhiều đáp án',
+      true_false: 'Đúng / Sai',
+      fill: 'Điền khuyết',
+      essay: 'Tự luận'
+    };
+    return map[key] || type || '';
+  }
+
+  function loeStatusBadge(status, label) {
+    var text = label != null ? label : status;
+    return loeBadge(text, loeStatusTone(status));
+  }
+
+  function loeTypeBadge(type, label) {
+    var text = label != null ? label : loeTypeLabel(type);
+    return loeBadge(text, loeTypeTone(type));
+  }
+
+  function loeShareStatusBadge(visibility, moderation) {
+    var html = loeBadge(loeVisibilityLabel(visibility), loeVisibilityTone(visibility));
+    var modLabel = loeModerationLabel(moderation);
+    if (modLabel) {
+      html += ' ' + loeBadge(modLabel, loeModerationTone(moderation));
+    }
+    return html;
+  }
+
   function loeStt(page, perPage, index) {
     return (Math.max(1, page) - 1) * Math.max(1, perPage) + index + 1;
   }
@@ -270,9 +366,9 @@
                   '</td>' +
                   '<td data-sort-value="' +
                   esc(statusLabel) +
-                  '"><span class="badge text-bg-light border">' +
-                  esc(statusLabel) +
-                  '</span></td>' +
+                  '">' +
+                  loeStatusBadge(item.status === 'archived' ? 'archived' : 'active', statusLabel) +
+                  '</td>' +
                   '<td class="text-end">' +
                   loeActionBtns() +
                   '</td></tr>'
@@ -680,7 +776,7 @@
         state.subjects = data.items || [];
         root.querySelector('#loe-subject-meta').textContent = 'Tổng ' + (data.total || 0);
         if (!state.subjects.length) {
-          subjectRows.innerHTML = '<tr><td colspan="4" class="text-muted">Chưa có môn nào.</td></tr>';
+          subjectRows.innerHTML = '<tr><td colspan="5" class="text-muted">Chưa có môn nào.</td></tr>';
           return;
         }
         subjectRows.innerHTML = state.subjects
@@ -700,6 +796,12 @@
               '</td>' +
               '<td>' +
               esc(item.topic_count) +
+              '</td>' +
+              '<td>' +
+              loeStatusBadge(
+                item.status === 'archived' ? 'archived' : 'active',
+                item.status === 'archived' ? 'Đã lưu trữ' : 'Đang hoạt động'
+              ) +
               '</td>' +
               '<td class="text-end">' +
               '<button type="button" class="btn btn-sm btn-outline-primary me-1 loe-edit">Sửa</button>' +
@@ -1104,9 +1206,9 @@
                   '</td>' +
                   '<td data-sort-value="' +
                   esc(typeLabel) +
-                  '"><span class="badge text-bg-light border">' +
-                  esc(typeLabel) +
-                  '</span></td>' +
+                  '">' +
+                  loeTypeBadge(item.type, typeLabel) +
+                  '</td>' +
                   '<td data-sort-value="' +
                   esc(subj) +
                   '">' +
@@ -1123,8 +1225,8 @@
                   esc(item.option_count) +
                   '</td>' +
                   '<td class="text-end text-nowrap">' +
-                  '<span class="badge text-bg-light border me-1">' +
-                  esc(loeShareStatusLabel(item.visibility, item.moderation_status)) +
+                  '<span class="me-1">' +
+                  loeShareStatusBadge(item.visibility, item.moderation_status) +
                   '</span>' +
                   '<button type="button" class="btn btn-sm btn-outline-secondary me-1 loe-share">' +
                   (item.visibility === 'public' ? 'Riêng tư' : 'Công khai') +
@@ -1404,9 +1506,9 @@
             '"' +
             checked +
             ' />' +
-            '<span><span class="badge text-bg-light border me-1">' +
-            esc(typeLabels[q.type] || q.type) +
-            '</span>' +
+            '<span>' +
+            loeTypeBadge(q.type, typeLabels[q.type] || q.type) +
+            ' ' +
             esc(stem) +
             ' <span class="text-muted">(' +
             esc(q.default_score) +
@@ -1492,9 +1594,9 @@
                   '</td>' +
                   '<td data-sort-value="' +
                   esc(statusLabel) +
-                  '"><span class="badge text-bg-light border">' +
-                  esc(statusLabel) +
-                  '</span></td>' +
+                  '">' +
+                  loeStatusBadge(item.status, statusLabel) +
+                  '</td>' +
                   '<td class="text-end text-nowrap">' +
                   '<a class="btn btn-sm btn-outline-secondary me-1" href="admin.php?page=lvt-online-exam-grading&amp;exam_id=' +
                   item.id +
@@ -1855,15 +1957,14 @@
                   '<br/>' +
                   esc(item.student_class_label || '—') +
                   '</td>' +
-                  '<td><span class="badge text-bg-light border">' +
-                  esc(statusLabels[item.status] || item.status) +
-                  '</span>' +
+                  '<td>' +
+                  loeStatusBadge(item.status, statusLabels[item.status] || item.status) +
                   (item.result
-                    ? ' <span class="badge text-bg-' +
-                      (item.result.status === 'final' ? 'success' : 'warning') +
-                      '">' +
-                      esc(resultLabels[item.result.status] || item.result.status) +
-                      '</span>'
+                    ? ' ' +
+                      loeStatusBadge(
+                        item.result.status,
+                        resultLabels[item.result.status] || item.result.status
+                      )
                     : '') +
                   '</td>' +
                   '<td>' +
@@ -1987,11 +2088,11 @@
             '<div class="d-flex justify-content-between gap-2 mb-2">' +
             '<div><span class="badge text-bg-secondary me-1">#' +
             (idx + 1) +
-            '</span><span class="badge text-bg-light border me-1">' +
-            esc(typeLabels[q.type] || q.type) +
-            '</span>' +
+            '</span> ' +
+            loeTypeBadge(q.type, typeLabels[q.type] || q.type) +
+            ' ' +
             (q.auto_graded ? '<span class="badge text-bg-info">Auto</span>' : '') +
-            (pending ? '<span class="badge text-bg-warning">Chờ chấm</span>' : '') +
+            (pending ? ' <span class="badge text-bg-warning">Chờ chấm</span>' : '') +
             '</div><div class="small fw-semibold">' +
             scoreLine +
             '</div></div>' +
@@ -2207,9 +2308,9 @@
             return (
               '<tr><td><div class="fw-semibold small">' +
               esc(q.stem || '—') +
-              '</div></td><td><span class="badge text-bg-light border">' +
-              esc(typeLabels[q.type] || q.type) +
-              '</span></td><td>' +
+              '</div></td><td>' +
+              loeTypeBadge(q.type, typeLabels[q.type] || q.type) +
+              '</td><td>' +
               esc(q.attempts) +
               '</td><td>' +
               esc(q.correct) +
@@ -2312,9 +2413,9 @@
                 esc(item.type) +
                 '</td><td class="small">' +
                 esc(item.filename || '—') +
-                '</td><td><span class="badge text-bg-light border">' +
-                esc(statusVi[item.status] || item.status) +
-                '</span></td><td class="small">' +
+                '</td><td>' +
+                loeStatusBadge(item.status, statusVi[item.status] || item.status) +
+                '</td><td class="small">' +
                 esc(summary) +
                 '</td></tr>'
               );
@@ -2496,9 +2597,12 @@
                   esc(item.username) +
                   '</td><td>' +
                   esc(item.email) +
-                  '</td><td><span class="badge text-bg-light border">' +
-                  esc(item.status) +
-                  '</span></td><td class="small">Lớp ' +
+                  '</td><td>' +
+                  loeStatusBadge(
+                    item.status,
+                    item.status === 'active' ? 'Đang hoạt động' : item.status === 'suspended' ? 'Đã khóa' : item.status
+                  ) +
+                  '</td><td class="small">Lớp ' +
                   esc(st.classes) +
                   ' · HS ' +
                   esc(st.students) +
@@ -2637,11 +2741,16 @@
                   '</td><td>' +
                   esc(item.teacher_name || item.teacher_id) +
                   '</td><td>' +
-                  esc(item.type) +
+                  loeTypeBadge(item.type) +
                   '</td><td>' +
-                  esc(loeVisibilityLabel(item.visibility)) +
+                  loeBadge(loeVisibilityLabel(item.visibility), loeVisibilityTone(item.visibility)) +
                   '</td><td>' +
-                  esc(loeModerationLabel(item.moderation_status) || '—') +
+                  (loeModerationLabel(item.moderation_status)
+                    ? loeBadge(
+                        loeModerationLabel(item.moderation_status),
+                        loeModerationTone(item.moderation_status)
+                      )
+                    : '—') +
                   '</td><td class="text-end text-nowrap">' +
                   (item.moderation_status === 'pending'
                     ? '<button type="button" class="btn btn-sm btn-success me-1 loe-approve">Duyệt</button><button type="button" class="btn btn-sm btn-outline-danger me-1 loe-reject">Từ chối</button>'
@@ -2794,7 +2903,7 @@
                   '</td><td>' +
                   esc(item.teacher_name || '—') +
                   '</td><td>' +
-                  esc(item.type) +
+                  loeTypeBadge(item.type) +
                   '</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary loe-preview">Xem</button></td></tr>'
                 );
               })
@@ -3268,11 +3377,9 @@
                 esc(item.email || '—') +
                 '</td><td class="small">' +
                 esc(item.message || '—') +
-                '</td><td><span class="badge text-bg-' +
-                (item.status === 'approved' ? 'success' : item.status === 'rejected' ? 'secondary' : 'warning') +
-                '">' +
-                esc(loeLeadStatusLabel(item.status)) +
-                '</span></td><td class="small">' +
+                '</td><td>' +
+                loeStatusBadge(item.status, loeLeadStatusLabel(item.status)) +
+                '</td><td class="small">' +
                 esc(item.created_at || '') +
                 '</td><td class="text-end">' +
                 actions +

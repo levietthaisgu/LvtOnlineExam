@@ -35,6 +35,32 @@ Ví dụ:
 </div>
 ```
 
+## Quy tắc màu badge trạng thái / loại (bắt buộc)
+
+Mọi **trạng thái** và **loại** (loại câu hỏi, trạng thái môn/lớp/đề…) hiển thị bằng badge màu phân biệt — không dùng `text-bg-light` trung tính.
+
+Helpers trong `assets/admin/js/admin.js`: `loeStatusBadge`, `loeTypeBadge`, `loeShareStatusBadge`, `loeBadge`.
+
+| Nhóm | Giá trị | Tone Bootstrap |
+|------|---------|----------------|
+| Entity status | `active` | `success` |
+| | `archived` / `inactive` / `draft` / `expired` | `secondary` |
+| | `published` / `graded` / `approved` / `success` | `success` |
+| | `pending` / `closed` / `partial` | `warning` |
+| | `rejected` / `suspended` / `failed` | `danger` |
+| | `hidden` | `dark` |
+| | `in_progress` | `info` |
+| | `submitted` | `primary` |
+| Visibility | `public` | `info` |
+| | `private` | `secondary` |
+| Question type | `multiple` | `primary` |
+| | `multi` | `info` |
+| | `true_false` | `success` |
+| | `fill` | `warning` |
+| | `essay` | `danger` |
+
+Khi thêm trạng thái/loại mới: map tone trong helper, không hard-code badge xám.
+
 ## Ngôn ngữ UI Teacher
 
 - Giữ tên menu cha **LVT Online Exam**.

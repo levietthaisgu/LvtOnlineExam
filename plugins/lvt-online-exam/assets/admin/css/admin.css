@@ -19,6 +19,11 @@
   font-weight: 500;
 }
 
+/* Status / type badges stay readable in zebra tables */
+.loe-admin .loe-badge {
+  letter-spacing: 0.01em;
+}
+
 .loe-admin dt {
   white-space: nowrap;
 }
