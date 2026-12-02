@@ -52,6 +52,7 @@ final class Assets implements Registerable
             'loeAdmin',
             array(
                 'restUrl' => esc_url_raw(rest_url('loe/v1')),
+                'siteUrl' => esc_url_raw(home_url('/')),
                 'nonce' => wp_create_nonce('wp_rest'),
                 'version' => LOE_VERSION,
             )

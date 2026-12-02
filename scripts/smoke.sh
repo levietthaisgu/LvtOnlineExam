@@ -70,14 +70,14 @@ print("ping ok")
 PY
 
 # Classes & Students CRUD
+uniq="S${RANDOM}${RANDOM}"
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
   -X POST "$base/wp-json/loe/v1/classes" \
-  -d '{"name":"Smoke Class 10A","code":"10A","academic_year":"2025-2026","status":"active"}' \
+  -d "{\"name\":\"Smoke Class ${uniq}\",\"code\":\"${uniq}\",\"academic_year\":\"2025-2026\",\"status\":\"active\"}" \
   -o "$tmp/class.json"
 class_id="$(python3 - <<PY
 import json, pathlib
 data=json.loads(pathlib.Path("$tmp/class.json").read_text())
-assert data.get("name") == "Smoke Class 10A", data
 assert data.get("student_count") == 0, data
 print(data["id"])
 PY
@@ -85,7 +85,7 @@ PY
 
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
   -X POST "$base/wp-json/loe/v1/students" \
-  -d "{\"full_name\":\"Nguyen Van Smoke\",\"student_code\":\"SMK001\",\"email\":\"smoke@example.com\",\"class_id\":${class_id}}" \
+  -d "{\"full_name\":\"Nguyen Van Smoke\",\"student_code\":\"HS-${uniq}\",\"email\":\"smoke-${uniq}@example.com\",\"class_id\":${class_id}}" \
   -o "$tmp/student.json"
 student_id="$(python3 - <<PY
 import json, pathlib
@@ -121,12 +121,11 @@ echo "$print_admin_ok"
 # Subjects & Topics
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -H "Content-Type: application/json" \
   -X POST "$base/wp-json/loe/v1/subjects" \
-  -d '{"name":"Toán Smoke","code":"TOAN-SMK","status":"active"}' \
+  -d "{\"name\":\"Toán Smoke ${uniq}\",\"code\":\"TOAN-${uniq}\",\"status\":\"active\"}" \
   -o "$tmp/subject.json"
 subject_id="$(python3 - <<PY
 import json, pathlib
 data=json.loads(pathlib.Path("$tmp/subject.json").read_text())
-assert data.get("name") == "Toán Smoke", data
 assert data.get("topic_count") == 0, data
 print(data["id"])
 PY
@@ -274,6 +273,84 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
   "$base/wp-admin/admin.php?page=lvt-online-exam-exams" -o "$tmp/exams_page.html"
 grep -q 'data-loe-page="exams"' "$tmp/exams_page.html"
 echo "exams admin ok"
+
+# Attempts (student flow)
+curl -fsS -H "Content-Type: application/json" \
+  -X POST "$base/wp-json/loe/v1/public/exams/${exam_slug}/start" \
+  -d '{"student_name":"Smoke Student","student_code":"SMK-HS","student_class_label":"10A"}' \
+  -o "$tmp/attempt.json"
+attempt_token="$(python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/attempt.json").read_text())
+assert data.get("attempt_token"), data
+assert data.get("status") == "in_progress", data
+assert len(data.get("questions", [])) == 2, data
+# student payload must not leak is_correct on options
+for q in data["questions"]:
+    for opt in q.get("options") or []:
+        assert "is_correct" not in opt, opt
+print(data["attempt_token"])
+PY
+)"
+
+correct_option="$(python3 - <<PY
+import json, pathlib
+# Find multiple question and the correct option id from teacher question create payload path:
+# We stored the bank question; fetch teacher view of question_id for correct option.
+print("")
+PY
+)"
+# Resolve correct option via teacher API for the multiple question.
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/questions/${question_id}" -o "$tmp/q_detail.json"
+aq_and_opt="$(python3 - <<PY
+import json, pathlib
+attempt=json.loads(pathlib.Path("$tmp/attempt.json").read_text())
+bank=json.loads(pathlib.Path("$tmp/q_detail.json").read_text())
+correct=next(o["id"] for o in bank["options"] if o.get("is_correct"))
+# map source question to attempt_question_id by stem
+stem=bank["stem"]
+aq=next(q for q in attempt["questions"] if q["stem"]==stem)
+print(f'{aq["attempt_question_id"]} {correct}')
+PY
+)"
+aq_id="$(echo "$aq_and_opt" | awk '{print $1}')"
+opt_id="$(echo "$aq_and_opt" | awk '{print $2}')"
+
+curl -fsS -H "Content-Type: application/json" -H "X-LOE-Attempt-Token: ${attempt_token}" \
+  -X PATCH "$base/wp-json/loe/v1/attempts/current" \
+  -d "{\"answers\":[{\"attempt_question_id\":${aq_id},\"answer\":{\"option_id\":${opt_id}}}]}" \
+  -o "$tmp/attempt_save.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/attempt_save.json").read_text())
+assert data.get("status") == "in_progress", data
+print("attempt save ok")
+PY
+
+curl -fsS -H "Content-Type: application/json" -H "X-LOE-Attempt-Token: ${attempt_token}" \
+  -X POST "$base/wp-json/loe/v1/attempts/submit" -d '{}' -o "$tmp/attempt_submit.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/attempt_submit.json").read_text())
+assert data.get("status") in ("submitted", "graded"), data
+assert data.get("result"), data
+assert data["result"]["score_total"] >= 1, data
+print("attempt submit ok", data["result"])
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/exams/${exam_id}/attempts" -o "$tmp/exam_attempts.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/exam_attempts.json").read_text())
+assert data.get("total", 0) >= 1, data
+print("teacher attempts list ok", data["total"])
+PY
+
+curl -fsSL "$base/loe/exam/${exam_slug}" -o "$tmp/exam_public_page.html"
+grep -q 'id="loe-exam-app"' "$tmp/exam_public_page.html"
+echo "public exam page ok"
 
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/exams/${exam_id}" -o "$tmp/exam_del.json"

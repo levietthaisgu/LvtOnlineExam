@@ -477,8 +477,9 @@ Plugin độc lập theme: enqueue asset có điều kiện `hook`/`screen`.
 | **M2** | Classes & Students (CRUD + enroll + admin UI) | Xong |
 | **M3** | Subjects & Topics | Xong |
 | **M4** | Questions (+ options, types) | Xong |
-| **M5** | Exams (questions, assignments, publish, public slug) | Đang làm |
-| M6+ | Attempts → Grading → Analytics → ImportExport | Sau M5 |
+| **M5** | Exams (questions, assignments, publish, public slug) | Xong |
+| **M6** | Attempts (start, snapshot, answers, submit, auto-grade) | Đang làm |
+| M7+ | Grading (essay) → Analytics → ImportExport | Sau M6 |
 
 Sau mỗi giai đoạn code: kiểm tra PHP lint, JS, migration, quyền, responsive (khi có UI), báo cáo file tạo/đổi.
 
