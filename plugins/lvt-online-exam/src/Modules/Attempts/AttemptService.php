@@ -572,6 +572,7 @@ final class AttemptService
             'started_at' => (string) $row->started_at,
             'expires_at' => $row->expires_at !== null ? (string) $row->expires_at : null,
             'submitted_at' => $row->submitted_at !== null ? (string) $row->submitted_at : null,
+            'pending_essays' => $this->attempts->countPendingEssays((int) $row->id),
             'result' => $result ? array(
                 'score_total' => (float) $result->score_total,
                 'score_max' => (float) $result->score_max,
