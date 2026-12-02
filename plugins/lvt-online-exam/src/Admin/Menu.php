@@ -141,16 +141,16 @@ final class Menu implements Registerable
         // Same slug as parent — title only; omit callback to avoid double-render.
         add_submenu_page(
             'lvt-online-exam',
-            __('Foundation', 'lvt-online-exam'),
-            __('Foundation', 'lvt-online-exam'),
+            __('Tổng quan', 'lvt-online-exam'),
+            __('Tổng quan', 'lvt-online-exam'),
             Capabilities::ACCESS_DASHBOARD,
             'lvt-online-exam'
         );
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Classes', 'lvt-online-exam'),
-            __('Classes', 'lvt-online-exam'),
+            __('Lớp học', 'lvt-online-exam'),
+            __('Lớp học', 'lvt-online-exam'),
             Capabilities::MANAGE_CLASSES,
             'lvt-online-exam-classes',
             array(new ClassesPageController(), 'render')
@@ -158,8 +158,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Students', 'lvt-online-exam'),
-            __('Students', 'lvt-online-exam'),
+            __('Học sinh', 'lvt-online-exam'),
+            __('Học sinh', 'lvt-online-exam'),
             Capabilities::MANAGE_STUDENTS,
             'lvt-online-exam-students',
             array(new StudentsPageController(), 'render')
@@ -167,8 +167,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Subjects', 'lvt-online-exam'),
-            __('Subjects', 'lvt-online-exam'),
+            __('Môn học', 'lvt-online-exam'),
+            __('Môn học', 'lvt-online-exam'),
             Capabilities::MANAGE_QUESTIONS,
             'lvt-online-exam-subjects',
             array(new SubjectsPageController(), 'render')
@@ -176,8 +176,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Questions', 'lvt-online-exam'),
-            __('Questions', 'lvt-online-exam'),
+            __('Câu hỏi', 'lvt-online-exam'),
+            __('Câu hỏi', 'lvt-online-exam'),
             Capabilities::MANAGE_QUESTIONS,
             'lvt-online-exam-questions',
             array(new QuestionsPageController(), 'render')
@@ -185,8 +185,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Exams', 'lvt-online-exam'),
-            __('Exams', 'lvt-online-exam'),
+            __('Đề thi', 'lvt-online-exam'),
+            __('Đề thi', 'lvt-online-exam'),
             Capabilities::MANAGE_EXAMS,
             'lvt-online-exam-exams',
             array(new ExamsPageController(), 'render')
@@ -212,8 +212,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Import / Export', 'lvt-online-exam'),
-            __('Import / Export', 'lvt-online-exam'),
+            __('Nhập / Xuất', 'lvt-online-exam'),
+            __('Nhập / Xuất', 'lvt-online-exam'),
             Capabilities::IMPORT_EXPORT,
             'lvt-online-exam-import-export',
             array(new ImportExportPageController(), 'render')
