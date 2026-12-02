@@ -62,6 +62,11 @@ final class TeacherAuthMiddleware
         return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::GRADE_ATTEMPTS, $request);
     }
 
+    public function canViewAnalytics($request = null): bool|WP_Error
+    {
+        return $this->requireCap(\LVT\OnlineExam\Permissions\Capabilities::VIEW_ANALYTICS, $request);
+    }
+
     /**
      * @param WP_REST_Request|null $request
      */

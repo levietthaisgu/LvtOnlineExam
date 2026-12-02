@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LVT Online Exam
  * Description: Tổ chức kiểm tra trực tuyến — Exams + Attempts (học sinh làm bài).
- * Version: 0.7.0-grading
+ * Version: 0.8.0-analytics
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * Author: LVT
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LOE_VERSION', '0.7.0-grading');
+define('LOE_VERSION', '0.8.0-analytics');
 define('LOE_DB_VERSION', 1);
 define('LOE_PLUGIN_FILE', __FILE__);
 define('LOE_PLUGIN_DIR', plugin_dir_path(__FILE__));

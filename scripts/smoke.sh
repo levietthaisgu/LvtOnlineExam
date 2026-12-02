@@ -463,6 +463,27 @@ curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
 grep -q 'data-loe-page="grading"' "$tmp/grading_page.html"
 echo "grading admin ok"
 
+# Analytics
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" \
+  "$base/wp-json/loe/v1/exams/${essay_exam_id}/analytics" -o "$tmp/analytics.json"
+python3 - <<PY
+import json, pathlib
+data=json.loads(pathlib.Path("$tmp/analytics.json").read_text())
+assert data.get("exam", {}).get("id") == ${essay_exam_id}, data
+summary=data.get("summary") or {}
+assert summary.get("attempts_total", 0) >= 1, summary
+assert summary.get("attempts_graded", 0) >= 1, summary
+assert summary.get("avg_percent") is not None, summary
+assert len(data.get("score_buckets") or []) == 5, data
+assert len(data.get("questions") or []) >= 1, data
+print("analytics ok", summary.get("avg_percent"), "questions", len(data["questions"]))
+PY
+
+curl -fsS -c "$tmp/cj" -b "$tmp/cj" \
+  "$base/wp-admin/admin.php?page=lvt-online-exam-analytics" -o "$tmp/analytics_page.html"
+grep -q 'data-loe-page="analytics"' "$tmp/analytics_page.html"
+echo "analytics admin ok"
+
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \
   "$base/wp-json/loe/v1/exams/${essay_exam_id}" -o /dev/null
 curl -fsS -c "$tmp/cj" -b "$tmp/cj" -H "X-WP-Nonce: ${nonce}" -X DELETE \

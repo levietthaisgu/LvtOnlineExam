@@ -9,6 +9,7 @@ use LVT\OnlineExam\Rest\Controllers\ClassesController;
 use LVT\OnlineExam\Rest\Controllers\HealthController;
 use LVT\OnlineExam\Rest\Controllers\MeController;
 use LVT\OnlineExam\Rest\Controllers\StudentsController;
+use LVT\OnlineExam\Rest\Controllers\AnalyticsController;
 use LVT\OnlineExam\Rest\Controllers\AttemptsController;
 use LVT\OnlineExam\Rest\Controllers\ExamsController;
 use LVT\OnlineExam\Rest\Controllers\GradingController;
@@ -35,5 +36,6 @@ final class RestServiceProvider implements Registerable
         (new ExamsController())->register();
         (new AttemptsController())->register();
         (new GradingController())->register();
+        (new AnalyticsController())->register();
     }
 }
