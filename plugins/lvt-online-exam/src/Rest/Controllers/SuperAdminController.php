@@ -8,6 +8,7 @@ use LVT\OnlineExam\Core\Config;
 use LVT\OnlineExam\Modules\Activity\ActivityLogService;
 use LVT\OnlineExam\Modules\Library\PublicLibraryService;
 use LVT\OnlineExam\Modules\Questions\QuestionService;
+use LVT\OnlineExam\Modules\Accounts\RoleChangeRequestService;
 use LVT\OnlineExam\Modules\SuperAdmin\TeacherAccountService;
 use LVT\OnlineExam\Rest\Middleware\TeacherAuthMiddleware;
 use WP_Error;
@@ -24,6 +25,8 @@ final class SuperAdminController
 
     private ActivityLogService $logs;
 
+    private RoleChangeRequestService $roleChanges;
+
     private TeacherAuthMiddleware $middleware;
 
     public function __construct(
@@ -31,12 +34,14 @@ final class SuperAdminController
         ?QuestionService $questions = null,
         ?PublicLibraryService $library = null,
         ?ActivityLogService $logs = null,
+        ?RoleChangeRequestService $roleChanges = null,
         ?TeacherAuthMiddleware $middleware = null
     ) {
         $this->teachers = $teachers ?? new TeacherAccountService();
         $this->questions = $questions ?? new QuestionService();
         $this->library = $library ?? new PublicLibraryService();
         $this->logs = $logs ?? new ActivityLogService();
+        $this->roleChanges = $roleChanges ?? new RoleChangeRequestService();
         $this->middleware = $middleware ?? new TeacherAuthMiddleware();
     }
 
@@ -102,6 +107,41 @@ final class SuperAdminController
                 'permission_callback' => array($this->middleware, 'canManageTeachers'),
             ),
         ));
+
+        register_rest_route('loe/v1', '/sa/role-change-requests', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'listRoleChanges'),
+            'permission_callback' => array($this->middleware, 'canManageTeachers'),
+        ));
+
+        register_rest_route('loe/v1', '/sa/role-change-requests/(?P<id>\d+)/decide', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'decideRoleChange'),
+            'permission_callback' => array($this->middleware, 'canManageTeachers'),
+        ));
+    }
+
+    public function listRoleChanges(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $result = $this->roleChanges->listForAdmin(
+            (int) $request->get_param('page') ?: 1,
+            (int) $request->get_param('per_page') ?: 20,
+            (string) ($request->get_param('status') ?? 'pending')
+        );
+
+        return $result instanceof WP_Error ? $result : new WP_REST_Response($result, 200);
+    }
+
+    public function decideRoleChange(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $params = $request->get_json_params() ?: $request->get_params();
+        $result = $this->roleChanges->decide(
+            (int) $request['id'],
+            (string) ($params['decision'] ?? ''),
+            (string) ($params['note'] ?? '')
+        );
+
+        return $result instanceof WP_Error ? $result : new WP_REST_Response($result, 200);
     }
 
     public function stats(): WP_REST_Response|WP_Error
@@ -117,7 +157,8 @@ final class SuperAdminController
             (string) ($request->get_param('search') ?? ''),
             (string) ($request->get_param('status') ?? ''),
             (string) ($request->get_param('order_by') ?? 'registered'),
-            (string) ($request->get_param('order') ?? 'DESC')
+            (string) ($request->get_param('order') ?? 'DESC'),
+            (string) ($request->get_param('role') ?? '')
         );
 
         return $result instanceof WP_Error ? $result : new WP_REST_Response($result, 200);

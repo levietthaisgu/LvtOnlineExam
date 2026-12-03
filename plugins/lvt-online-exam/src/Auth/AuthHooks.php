@@ -41,7 +41,7 @@ final class AuthHooks implements Registerable
         if (!TeacherAccountService::isUsable((int) $user->ID)) {
             return new WP_Error(
                 'loe_suspended',
-                __('Tài khoản giáo viên đã bị khóa hoặc lưu trữ.', 'lvt-online-exam'),
+                __('Tài khoản đã bị khóa hoặc lưu trữ.', 'lvt-online-exam'),
                 array('status' => 403)
             );
         }

@@ -16,9 +16,23 @@ if (!defined('ABSPATH')) {
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h1 class="h3 mb-1"><?php echo esc_html__('Tổng quan', 'lvt-online-exam'); ?></h1>
-                <p class="text-muted mb-0"><?php echo esc_html__('Bảng điều khiển giáo viên — các module đã sẵn sàng.', 'lvt-online-exam'); ?></p>
+                <p class="text-muted mb-0">
+                    <?php
+                    $roleLabel = isset($me['account_role_label']) ? (string) $me['account_role_label'] : __('Tài khoản', 'lvt-online-exam');
+                    echo esc_html(sprintf(
+                        /* translators: %s: account role label */
+                        __('Bảng điều khiển %s — các module theo quyền của bạn.', 'lvt-online-exam'),
+                        $roleLabel
+                    ));
+                    ?>
+                </p>
             </div>
-            <span class="badge text-bg-success"><?php echo esc_html(LOE_VERSION); ?></span>
+            <div class="d-flex gap-2 align-items-center">
+                <?php if (!empty($me['account_role_label'])) : ?>
+                    <span class="badge text-bg-primary"><?php echo esc_html((string) $me['account_role_label']); ?></span>
+                <?php endif; ?>
+                <span class="badge text-bg-success"><?php echo esc_html(LOE_VERSION); ?></span>
+            </div>
         </div>
 
         <div class="row g-3 mb-4">
@@ -41,8 +55,8 @@ if (!defined('ABSPATH')) {
             <div class="col-md-3">
                 <div class="card h-100">
                     <div class="card-body">
-                        <div class="text-muted small"><?php echo esc_html__('Mã giáo viên', 'lvt-online-exam'); ?></div>
-                        <div class="fs-4 fw-semibold"><?php echo esc_html(isset($me['teacher_id']) ? (string) $me['teacher_id'] : '—'); ?></div>
+                        <div class="text-muted small"><?php echo esc_html__('Mã tài khoản', 'lvt-online-exam'); ?></div>
+                        <div class="fs-4 fw-semibold"><?php echo esc_html(isset($me['account_id']) ? (string) $me['account_id'] : (isset($me['teacher_id']) ? (string) $me['teacher_id'] : '—')); ?></div>
                     </div>
                 </div>
             </div>
@@ -50,7 +64,15 @@ if (!defined('ABSPATH')) {
                 <div class="card h-100">
                     <div class="card-body">
                         <div class="text-muted small"><?php echo esc_html__('Vai trò', 'lvt-online-exam'); ?></div>
-                        <div class="fs-6 fw-semibold"><?php echo esc_html(!empty($me['is_super_admin']) ? __('Super Admin', 'lvt-online-exam') : __('Giáo viên', 'lvt-online-exam')); ?></div>
+                        <div class="fs-6 fw-semibold"><?php
+                            if (!empty($me['is_super_admin'])) {
+                                echo esc_html__('Super Admin', 'lvt-online-exam');
+                            } elseif (!empty($me['account_role_label'])) {
+                                echo esc_html((string) $me['account_role_label']);
+                            } else {
+                                echo esc_html__('Tài khoản', 'lvt-online-exam');
+                            }
+                        ?></div>
                     </div>
                 </div>
             </div>
@@ -80,14 +102,21 @@ if (!defined('ABSPATH')) {
 
         <div class="alert alert-info mb-0">
             <?php
+            $accountRole = (string) ($me['account_role'] ?? 'teacher');
+            $classesLabel = $accountRole === 'parent'
+                ? __('Nhóm học', 'lvt-online-exam')
+                : ($accountRole === 'tutor' ? __('Nhóm / Lớp', 'lvt-online-exam') : __('Lớp học', 'lvt-online-exam'));
+            $studentsLabel = $accountRole === 'parent'
+                ? __('Hồ sơ con', 'lvt-online-exam')
+                : __('Học sinh', 'lvt-online-exam');
             echo esc_html__('Modules đã mở:', 'lvt-online-exam');
             echo ' ';
             printf(
                 '<a href="%s">%s</a> · <a href="%s">%s</a> · <a href="%s">%s</a> · <a href="%s">%s</a> · <a href="%s">%s</a>',
                 esc_url(admin_url('admin.php?page=lvt-online-exam-classes')),
-                esc_html__('Lớp học', 'lvt-online-exam'),
+                esc_html($classesLabel),
                 esc_url(admin_url('admin.php?page=lvt-online-exam-students')),
-                esc_html__('Học sinh', 'lvt-online-exam'),
+                esc_html($studentsLabel),
                 esc_url(admin_url('admin.php?page=lvt-online-exam-subjects')),
                 esc_html__('Môn học', 'lvt-online-exam'),
                 esc_url(admin_url('admin.php?page=lvt-online-exam-questions')),

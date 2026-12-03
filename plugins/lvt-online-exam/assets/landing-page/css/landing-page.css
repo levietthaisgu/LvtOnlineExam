@@ -889,3 +889,108 @@
   opacity: 1;
   transform: none;
 }
+
+/* Multi-role registration */
+.loe-lp-register__roles {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.loe-lp-register__roles legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.loe-lp-role-cards {
+  display: grid;
+  gap: 0.65rem;
+}
+.loe-lp-role-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  row-gap: 0.15rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 0.65rem;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.loe-lp-role-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.loe-lp-role-card.is-selected,
+.loe-lp-role-card:has(input:checked) {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 1px #0d6efd inset;
+}
+.loe-lp-role-card__icon {
+  grid-row: 1 / span 2;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: #eef2ff;
+  align-self: center;
+  position: relative;
+}
+.loe-lp-role-card__icon::after {
+  content: "";
+  position: absolute;
+  inset: 0.55rem;
+  border-radius: 0.2rem;
+  background: #3b5bdb;
+}
+.loe-lp-role-card__icon--tutor { background: #ecfdf5; }
+.loe-lp-role-card__icon--tutor::after { background: #0f9f6e; border-radius: 50%; }
+.loe-lp-role-card__icon--parent { background: #fff7ed; }
+.loe-lp-role-card__icon--parent::after { background: #ea580c; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.loe-lp-role-card__title {
+  font-weight: 600;
+  color: #0f172a;
+}
+.loe-lp-role-card__desc {
+  grid-column: 2;
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+.loe-lp-register__grid {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (min-width: 640px) {
+  .loe-lp-register__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .loe-lp-role-cards {
+    grid-template-columns: 1fr;
+  }
+}
+.loe-lp-register__role-fields {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+  padding: 0.85rem;
+  border-radius: 0.65rem;
+  background: rgba(15, 23, 42, 0.03);
+}
+.loe-lp-register__role-fields[hidden] {
+  display: none !important;
+}
+@media (min-width: 640px) {
+  .loe-lp-register__role-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .loe-lp-register__field--full {
+    grid-column: 1 / -1;
+  }
+}
+.loe-lp-register__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}

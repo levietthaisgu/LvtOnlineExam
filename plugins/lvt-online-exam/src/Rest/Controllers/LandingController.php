@@ -130,7 +130,8 @@ final class LandingController
         $result = $this->leads->list(
             (int) $request->get_param('page') ?: 1,
             (int) $request->get_param('per_page') ?: 20,
-            (string) ($request->get_param('status') ?? '')
+            (string) ($request->get_param('status') ?? ''),
+            (string) ($request->get_param('role') ?? '')
         );
         if ($result instanceof WP_Error) {
             return $result;
@@ -143,7 +144,8 @@ final class LandingController
     {
         $params = $request->get_json_params();
         $note = is_array($params) ? (string) ($params['note'] ?? '') : '';
-        $result = $this->leads->approve((int) $request->get_param('id'), $note);
+        $email = is_array($params) ? (string) ($params['email'] ?? '') : '';
+        $result = $this->leads->approve((int) $request->get_param('id'), $note, $email);
         if ($result instanceof WP_Error) {
             return $result;
         }

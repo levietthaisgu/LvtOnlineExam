@@ -2563,8 +2563,13 @@
       });
   }
 
+  function loeAccountRoleBadge(role, label) {
+    var tone = role === 'tutor' ? 'success' : role === 'parent' ? 'warning' : 'primary';
+    return loeBadge(label || role || '—', tone);
+  }
+
   function initSaTeachers(root) {
-    var state = { page: 1, perPage: 20, search: '', status: '', total: 0 };
+    var state = { page: 1, perPage: 20, search: '', status: '', role: '', total: 0 };
     var rows = root.querySelector('#loe-sa-teacher-rows');
     var meta = root.querySelector('#loe-sa-teacher-meta');
     var alertEl = root.querySelector('#loe-alert');
@@ -2581,12 +2586,14 @@
           '&search=' +
           encodeURIComponent(state.search) +
           '&status=' +
-          encodeURIComponent(state.status)
+          encodeURIComponent(state.status) +
+          '&role=' +
+          encodeURIComponent(state.role)
       )
         .then(function (data) {
           state.total = data.total || 0;
           if (!data.items || !data.items.length) {
-            rows.innerHTML = '<tr><td colspan="7" class="text-muted">Không có giáo viên.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="8" class="text-muted">Không có tài khoản.</td></tr>';
           } else {
             rows.innerHTML = data.items
               .map(function (item, idx) {
@@ -2602,6 +2609,8 @@
                   esc(item.username) +
                   '</td><td>' +
                   esc(item.email) +
+                  '</td><td>' +
+                  loeAccountRoleBadge(item.account_role, item.account_role_label) +
                   '</td><td>' +
                   loeStatusBadge(
                     item.status,
@@ -2639,6 +2648,7 @@
       e.preventDefault();
       state.search = root.querySelector('#loe-sa-teacher-search').value.trim();
       state.status = root.querySelector('#loe-sa-teacher-status').value;
+      state.role = root.querySelector('#loe-sa-teacher-role').value;
       state.page = 1;
       load();
     });
@@ -2667,16 +2677,18 @@
             esc(t.username) +
             ')<br/>' +
             esc(t.email) +
+            '<br/>Vai trò: ' +
+            esc(t.account_role_label || t.account_role || '—') +
             '<br/>Trạng thái: ' +
             esc(t.status) +
             '</p><pre class="loe-io-result">' +
-            esc(JSON.stringify(t.stats, null, 2)) +
+            esc(JSON.stringify({ stats: t.stats, profile: t.profile }, null, 2)) +
             '</pre>';
           if (modal) modal.show();
         });
       }
       if (btn.classList.contains('loe-suspend')) {
-        if (!window.confirm('Khóa giáo viên #' + id + '?')) return;
+        if (!window.confirm('Khóa tài khoản #' + id + '?')) return;
         api('/sa/teachers/' + id + '/status', { method: 'POST', body: JSON.stringify({ status: 'suspended' }) })
           .then(function () {
             showAlert(alertEl, 'Đã khóa tài khoản.', 'success');
@@ -3002,7 +3014,9 @@
     if (page === 'sa-activity') initSaActivity(root);
     if (page === 'sa-settings') initSaSettings(root);
     if (page === 'sa-registrations') initSaRegistrations(root);
+    if (page === 'sa-role-changes') initSaRoleChanges(root);
     if (page === 'connections') initConnections(root);
+    if (page === 'profile') initProfile(root);
   });
 
   function initConnections(root) {
@@ -3346,15 +3360,28 @@
     var alertEl = root.querySelector('#loe-reg-alert');
     var filter = root.querySelector('#loe-reg-filter');
     var statusEl = root.querySelector('#loe-reg-status');
+    var roleEl = root.querySelector('#loe-reg-role');
+
+    function profilePreview(profile) {
+      if (!profile || typeof profile !== 'object') return '—';
+      var parts = [];
+      Object.keys(profile).forEach(function (k) {
+        if (profile[k]) parts.push(k + ': ' + profile[k]);
+      });
+      return parts.length ? parts.join(' · ') : '—';
+    }
 
     function load() {
       var status = statusEl ? statusEl.value : 'pending';
-      var q = status ? '?status=' + encodeURIComponent(status) : '';
-      api('/sa/registrations' + q)
+      var role = roleEl ? roleEl.value : '';
+      var q = [];
+      if (status) q.push('status=' + encodeURIComponent(status));
+      if (role) q.push('role=' + encodeURIComponent(role));
+      api('/sa/registrations' + (q.length ? '?' + q.join('&') : ''))
         .then(function (data) {
           var items = (data && data.items) || [];
           if (!items.length) {
-            rows.innerHTML = '<tr><td colspan="8" class="text-muted">Không có đăng ký.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="9" class="text-muted">Không có đăng ký.</td></tr>';
             return;
           }
           rows.innerHTML = items
@@ -3377,11 +3404,14 @@
                 '</td><td>' +
                 esc(item.full_name) +
                 '</td><td>' +
+                loeAccountRoleBadge(item.requested_role, item.requested_role_label) +
+                '</td><td>' +
                 esc(item.phone) +
                 '</td><td>' +
                 esc(item.email || '—') +
                 '</td><td class="small">' +
-                esc(item.message || '—') +
+                esc(profilePreview(item.profile)) +
+                (item.message ? '<div class="text-muted">' + esc(item.message) + '</div>' : '') +
                 '</td><td>' +
                 loeStatusBadge(item.status, loeLeadStatusLabel(item.status)) +
                 '</td><td class="small">' +
@@ -3408,13 +3438,23 @@
       var approve = e.target.closest('[data-approve]');
       var reject = e.target.closest('[data-reject]');
       if (approve) {
-        if (!window.confirm('Duyệt và tạo tài khoản giáo viên? Cần có email.')) return;
+        var row = approve.closest('tr');
+        var emailCell = row ? row.children[4] : null;
+        var existingEmail = emailCell ? String(emailCell.textContent || '').trim() : '';
+        if (existingEmail === '—' || existingEmail === '-') existingEmail = '';
+        var email = existingEmail;
+        if (!email) {
+          email = window.prompt('Lead chưa có email. Nhập email để tạo tài khoản:', '') || '';
+          email = email.trim();
+          if (!email) return;
+        }
+        if (!window.confirm('Duyệt và tạo tài khoản (SA tạo mật khẩu, gửi email đặt lại MK)?')) return;
         api('/sa/registrations/' + approve.getAttribute('data-approve') + '/approve', {
           method: 'POST',
-          body: JSON.stringify({})
+          body: JSON.stringify({ email: email })
         })
           .then(function () {
-            showAlert(alertEl, 'Đã duyệt đăng ký.', 'success');
+            showAlert(alertEl, 'Đã duyệt đăng ký và tạo mật khẩu.', 'success');
             load();
           })
           .catch(function (err) {
@@ -3435,6 +3475,199 @@
             showAlert(alertEl, err.message, 'danger');
           });
       }
+    });
+    load();
+  }
+
+  function initProfile(root) {
+    var form = root.querySelector('#loe-profile-form');
+    var alertEl = root.querySelector('#loe-alert');
+    var extra = root.querySelector('#loe-profile-extra');
+
+    function renderExtra(schema, profile) {
+      profile = profile || {};
+      schema = schema || [];
+      extra.innerHTML = schema
+        .map(function (field) {
+          var val = profile[field.key] != null ? String(profile[field.key]) : '';
+          if (field.type === 'teach_mode') {
+            return (
+              '<div class="mb-3"><label class="form-label" for="loe-pf-' +
+              esc(field.key) +
+              '">' +
+              esc(field.label) +
+              '</label><select class="form-select" id="loe-pf-' +
+              esc(field.key) +
+              '" data-profile-key="' +
+              esc(field.key) +
+              '"><option value="">— Chọn —</option><option value="online"' +
+              (val === 'online' ? ' selected' : '') +
+              '>Online</option><option value="offline"' +
+              (val === 'offline' ? ' selected' : '') +
+              '>Trực tiếp</option><option value="both"' +
+              (val === 'both' ? ' selected' : '') +
+              '>Cả hai</option></select></div>'
+            );
+          }
+          if (field.type === 'textarea') {
+            return (
+              '<div class="mb-3"><label class="form-label" for="loe-pf-' +
+              esc(field.key) +
+              '">' +
+              esc(field.label) +
+              '</label><textarea class="form-control" rows="3" id="loe-pf-' +
+              esc(field.key) +
+              '" data-profile-key="' +
+              esc(field.key) +
+              '" maxlength="2000">' +
+              esc(val) +
+              '</textarea></div>'
+            );
+          }
+          return (
+            '<div class="mb-3"><label class="form-label" for="loe-pf-' +
+            esc(field.key) +
+            '">' +
+            esc(field.label) +
+            '</label><input type="text" class="form-control" id="loe-pf-' +
+            esc(field.key) +
+            '" data-profile-key="' +
+            esc(field.key) +
+            '" maxlength="191" value="' +
+            esc(val) +
+            '" /></div>'
+          );
+        })
+        .join('');
+    }
+
+    function load() {
+      return api('/account/profile')
+        .then(function (data) {
+          root.querySelector('#loe-profile-name').value = data.display_name || '';
+          root.querySelector('#loe-profile-phone').value = data.phone || '';
+          root.querySelector('#loe-profile-email').value = data.email || '';
+          root.querySelector('#loe-profile-role').value = data.account_role_label || data.account_role || '';
+          renderExtra(data.field_schema || [], data.profile || {});
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var profile = {};
+      extra.querySelectorAll('[data-profile-key]').forEach(function (el) {
+        var key = el.getAttribute('data-profile-key');
+        var val = String(el.value || '').trim();
+        if (key && val) profile[key] = val;
+      });
+      api('/account/profile', {
+        method: 'POST',
+        body: JSON.stringify({
+          display_name: root.querySelector('#loe-profile-name').value.trim(),
+          phone: root.querySelector('#loe-profile-phone').value.trim(),
+          profile: profile
+        })
+      })
+        .then(function () {
+          showAlert(alertEl, 'Đã lưu hồ sơ.', 'success');
+          return load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
+    load();
+  }
+
+  function initSaRoleChanges(root) {
+    var rows = root.querySelector('#loe-role-change-rows');
+    var alertEl = root.querySelector('#loe-alert');
+    var filter = root.querySelector('#loe-role-change-filter');
+    var statusEl = root.querySelector('#loe-role-change-status');
+
+    function load() {
+      var status = statusEl ? statusEl.value : 'pending';
+      var q = status ? '?status=' + encodeURIComponent(status) : '';
+      api('/sa/role-change-requests' + q)
+        .then(function (data) {
+          var items = (data && data.items) || [];
+          if (!items.length) {
+            rows.innerHTML = '<tr><td colspan="8" class="text-muted">Không có yêu cầu.</td></tr>';
+            return;
+          }
+          rows.innerHTML = items
+            .map(function (item) {
+              var actions = '';
+              if (item.status === 'pending') {
+                actions =
+                  '<button type="button" class="btn btn-sm btn-success me-1" data-approve="' +
+                  item.id +
+                  '">Duyệt</button>' +
+                  '<button type="button" class="btn btn-sm btn-outline-danger" data-reject="' +
+                  item.id +
+                  '">Từ chối</button>';
+              }
+              return (
+                '<tr><td>' +
+                item.id +
+                '</td><td>' +
+                esc(item.display_name || '') +
+                '<div class="small text-muted">' +
+                esc(item.email || '') +
+                '</div></td><td>' +
+                loeAccountRoleBadge(item.from_role, item.from_role_label) +
+                '</td><td>' +
+                loeAccountRoleBadge(item.to_role, item.to_role_label) +
+                '</td><td class="small">' +
+                esc(item.reason || '—') +
+                '</td><td>' +
+                loeStatusBadge(item.status, loeLeadStatusLabel(item.status)) +
+                '</td><td class="small">' +
+                esc(item.created_at || '') +
+                '</td><td class="text-end">' +
+                actions +
+                '</td></tr>'
+              );
+            })
+            .join('');
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    if (filter) {
+      filter.addEventListener('submit', function (e) {
+        e.preventDefault();
+        load();
+      });
+    }
+    rows.addEventListener('click', function (e) {
+      var approve = e.target.closest('[data-approve]');
+      var reject = e.target.closest('[data-reject]');
+      var id = approve
+        ? approve.getAttribute('data-approve')
+        : reject
+          ? reject.getAttribute('data-reject')
+          : '';
+      if (!id) return;
+      var decision = approve ? 'approved' : 'rejected';
+      if (!window.confirm(decision === 'approved' ? 'Phê duyệt đổi vai trò?' : 'Từ chối yêu cầu?')) return;
+      api('/sa/role-change-requests/' + id + '/decide', {
+        method: 'POST',
+        body: JSON.stringify({ decision: decision })
+      })
+        .then(function () {
+          showAlert(alertEl, decision === 'approved' ? 'Đã đổi vai trò.' : 'Đã từ chối.', 'success');
+          load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
     });
     load();
   }

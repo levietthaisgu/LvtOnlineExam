@@ -66,15 +66,29 @@
 
   var form = document.getElementById('loe-lp-register-form');
   var alertBox = document.getElementById('loe-lp-register-alert');
+
+  function syncRoleCards() {
+    if (!form) return;
+    form.querySelectorAll('.loe-lp-role-card').forEach(function (card) {
+      var input = card.querySelector('input[name="requested_role"]');
+      card.classList.toggle('is-selected', !!(input && input.checked));
+    });
+  }
+
   if (form) {
+    form.querySelectorAll('input[name="requested_role"]').forEach(function (radio) {
+      radio.addEventListener('change', syncRoleCards);
+    });
+    syncRoleCards();
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var fd = new FormData(form);
       var payload = {
+        requested_role: String(fd.get('requested_role') || 'teacher'),
         full_name: String(fd.get('full_name') || '').trim(),
         phone: String(fd.get('phone') || '').trim(),
         email: String(fd.get('email') || '').trim(),
-        message: String(fd.get('message') || '').trim(),
         company: String(fd.get('company') || '').trim(),
       };
       if (!payload.full_name || !payload.phone) {
@@ -100,6 +114,9 @@
         .then(function (data) {
           showRegAlert((data && data.message) || 'Đã gửi đăng ký thành công.', true);
           form.reset();
+          var teacherRadio = form.querySelector('input[name="requested_role"][value="teacher"]');
+          if (teacherRadio) teacherRadio.checked = true;
+          syncRoleCards();
         })
         .catch(function (err) {
           showRegAlert(err.message || 'Không gửi được đăng ký.', false);

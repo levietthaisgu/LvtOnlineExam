@@ -22,6 +22,8 @@ $tables = array(
     'loe_notifications',
     'loe_teacher_connections',
     'loe_teacher_connection_requests',
+    'loe_role_change_requests',
+    'loe_user_profiles',
     'loe_registration_leads',
     'loe_import_logs',
     'loe_activity_logs',
@@ -56,3 +58,5 @@ delete_option('loe_landing_published');
 delete_option('loe_landing_meta');
 
 remove_role('loe_teacher');
+remove_role('loe_tutor');
+remove_role('loe_parent');

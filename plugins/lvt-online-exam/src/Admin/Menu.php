@@ -13,16 +13,18 @@ use LVT\OnlineExam\Admin\Controllers\AnalyticsPageController;
 use LVT\OnlineExam\Admin\Controllers\GradingPageController;
 use LVT\OnlineExam\Admin\Controllers\ImportExportPageController;
 use LVT\OnlineExam\Admin\Controllers\LibraryPageController;
+use LVT\OnlineExam\Admin\Controllers\ProfilePageController;
 use LVT\OnlineExam\Admin\Controllers\QuestionsPageController;
 use LVT\OnlineExam\Admin\Controllers\SubjectsPageController;
 use LVT\OnlineExam\Admin\Controllers\SuperAdminPageController;
+use LVT\OnlineExam\Auth\Roles;
 use LVT\OnlineExam\Auth\TeacherAuth;
 use LVT\OnlineExam\Core\Registerable;
 use LVT\OnlineExam\Permissions\Capabilities;
 
 /**
- * Separate WP admin menus for Super Admin vs Teacher.
- * SA never sees teacher operational menus.
+ * Separate WP admin menus for Super Admin vs account roles (teacher/tutor/parent).
+ * SA never sees operational menus. Account menus share design; labels vary by role.
  */
 final class Menu implements Registerable
 {
@@ -45,7 +47,7 @@ final class Menu implements Registerable
             return;
         }
 
-        $this->addTeacherMenu();
+        $this->addAccountMenu();
     }
 
     private function addSuperAdminMenu(): void
@@ -62,7 +64,6 @@ final class Menu implements Registerable
             57
         );
 
-        // Same slug as parent — title only; omit callback to avoid double-render.
         add_submenu_page(
             'lvt-online-exam-sa',
             __('Tổng quan', 'lvt-online-exam'),
@@ -73,11 +74,20 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam-sa',
-            __('Giáo viên', 'lvt-online-exam'),
-            __('Giáo viên', 'lvt-online-exam'),
+            __('Tài khoản', 'lvt-online-exam'),
+            __('Tài khoản', 'lvt-online-exam'),
             Capabilities::MANAGE_TEACHERS,
             'lvt-online-exam-sa-teachers',
             array($sa, 'renderTeachers')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam-sa',
+            __('Đổi vai trò', 'lvt-online-exam'),
+            __('Đổi vai trò', 'lvt-online-exam'),
+            Capabilities::MANAGE_TEACHERS,
+            'lvt-online-exam-sa-role-changes',
+            array($sa, 'renderRoleChanges')
         );
 
         add_submenu_page(
@@ -109,8 +119,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam-sa',
-            __('Đăng ký giáo viên', 'lvt-online-exam'),
-            __('Đăng ký giáo viên', 'lvt-online-exam'),
+            __('Đăng ký tài khoản', 'lvt-online-exam'),
+            __('Đăng ký tài khoản', 'lvt-online-exam'),
             Capabilities::MANAGE_TEACHERS,
             'lvt-online-exam-sa-registrations',
             array($sa, 'renderRegistrations')
@@ -126,8 +136,17 @@ final class Menu implements Registerable
         );
     }
 
-    private function addTeacherMenu(): void
+    private function addAccountMenu(): void
     {
+        $role = $this->auth->currentAccountRole();
+        $studentsLabel = $role === Roles::ACCOUNT_PARENT
+            ? __('Hồ sơ con', 'lvt-online-exam')
+            : __('Học sinh', 'lvt-online-exam');
+        $classesLabel = $role === Roles::ACCOUNT_PARENT
+            ? __('Nhóm học', 'lvt-online-exam')
+            : ($role === Roles::ACCOUNT_TUTOR ? __('Nhóm / Lớp', 'lvt-online-exam') : __('Lớp học', 'lvt-online-exam'));
+        $connectionsLabel = __('Kết nối', 'lvt-online-exam');
+
         add_menu_page(
             __('LVT Online Exam', 'lvt-online-exam'),
             __('LVT Online Exam', 'lvt-online-exam'),
@@ -138,7 +157,6 @@ final class Menu implements Registerable
             58
         );
 
-        // Same slug as parent — title only; omit callback to avoid double-render.
         add_submenu_page(
             'lvt-online-exam',
             __('Tổng quan', 'lvt-online-exam'),
@@ -149,8 +167,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Lớp học', 'lvt-online-exam'),
-            __('Lớp học', 'lvt-online-exam'),
+            $classesLabel,
+            $classesLabel,
             Capabilities::MANAGE_CLASSES,
             'lvt-online-exam-classes',
             array(new ClassesPageController(), 'render')
@@ -158,8 +176,8 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Học sinh', 'lvt-online-exam'),
-            __('Học sinh', 'lvt-online-exam'),
+            $studentsLabel,
+            $studentsLabel,
             Capabilities::MANAGE_STUDENTS,
             'lvt-online-exam-students',
             array(new StudentsPageController(), 'render')
@@ -230,11 +248,20 @@ final class Menu implements Registerable
 
         add_submenu_page(
             'lvt-online-exam',
-            __('Kết nối giáo viên', 'lvt-online-exam'),
-            __('Kết nối giáo viên', 'lvt-online-exam'),
+            $connectionsLabel,
+            $connectionsLabel,
             Capabilities::ACCESS_DASHBOARD,
             'lvt-online-exam-connections',
             array(new ConnectionsPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Hồ sơ cá nhân', 'lvt-online-exam'),
+            __('Hồ sơ cá nhân', 'lvt-online-exam'),
+            Capabilities::ACCESS_DASHBOARD,
+            'lvt-online-exam-profile',
+            array(new ProfilePageController(), 'render')
         );
     }
 }

@@ -50,6 +50,12 @@ final class SuperAdminPageController
         $this->includeTemplate('sa-registrations.php');
     }
 
+    public function renderRoleChanges(): void
+    {
+        $this->guard();
+        $this->includeTemplate('sa-role-changes.php');
+    }
+
     private function guard(): void
     {
         if (!current_user_can(Capabilities::MANAGE_TEACHERS) && !current_user_can('manage_options')) {
