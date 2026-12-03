@@ -66,19 +66,63 @@
 
   var form = document.getElementById('loe-lp-register-form');
   var alertBox = document.getElementById('loe-lp-register-alert');
+
+  function selectedRole() {
+    if (!form) return 'teacher';
+    var checked = form.querySelector('input[name="requested_role"]:checked');
+    return checked ? checked.value : 'teacher';
+  }
+
+  function syncRolePanels() {
+    if (!form) return;
+    var role = selectedRole();
+    form.querySelectorAll('.loe-lp-role-card').forEach(function (card) {
+      var input = card.querySelector('input[name="requested_role"]');
+      card.classList.toggle('is-selected', !!(input && input.checked));
+    });
+    form.querySelectorAll('[data-role-panel]').forEach(function (panel) {
+      var on = panel.getAttribute('data-role-panel') === role;
+      panel.hidden = !on;
+      panel.querySelectorAll('input, select, textarea').forEach(function (el) {
+        el.disabled = !on;
+      });
+    });
+  }
+
   if (form) {
+    form.querySelectorAll('input[name="requested_role"]').forEach(function (radio) {
+      radio.addEventListener('change', syncRolePanels);
+    });
+    syncRolePanels();
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var fd = new FormData(form);
+      var role = String(fd.get('requested_role') || 'teacher');
       var payload = {
+        requested_role: role,
         full_name: String(fd.get('full_name') || '').trim(),
         phone: String(fd.get('phone') || '').trim(),
         email: String(fd.get('email') || '').trim(),
+        password: String(fd.get('password') || ''),
         message: String(fd.get('message') || '').trim(),
         company: String(fd.get('company') || '').trim(),
+        profile: {},
       };
-      if (!payload.full_name || !payload.phone) {
-        showRegAlert('Vui lòng nhập họ tên và số điện thoại.', false);
+      form.querySelectorAll('[data-role-panel="' + role + '"] [name]').forEach(function (el) {
+        if (el.disabled) return;
+        var key = el.getAttribute('name');
+        if (!key || key === 'requested_role') return;
+        var val = String(el.value || '').trim();
+        if (val) payload.profile[key] = val;
+      });
+
+      if (!payload.full_name || !payload.phone || !payload.email || !payload.password) {
+        showRegAlert('Vui lòng nhập họ tên, email, mật khẩu và số điện thoại.', false);
+        return;
+      }
+      if (payload.password.length < 8) {
+        showRegAlert('Mật khẩu cần ít nhất 8 ký tự.', false);
         return;
       }
       var btn = form.querySelector('[type="submit"]');
@@ -100,6 +144,9 @@
         .then(function (data) {
           showRegAlert((data && data.message) || 'Đã gửi đăng ký thành công.', true);
           form.reset();
+          var teacherRadio = form.querySelector('input[name="requested_role"][value="teacher"]');
+          if (teacherRadio) teacherRadio.checked = true;
+          syncRolePanels();
         })
         .catch(function (err) {
           showRegAlert(err.message || 'Không gửi được đăng ký.', false);

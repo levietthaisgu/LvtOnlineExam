@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace LVT\OnlineExam\Auth;
 
+use LVT\OnlineExam\Modules\Accounts\UserProfileService;
 use LVT\OnlineExam\Permissions\Capabilities;
 use WP_User;
 
 /**
- * Resolves the current teacher context from the logged-in WP user.
+ * Resolves the current account context from the logged-in WP user.
+ *
+ * Compatibility: currentTeacherId() = owner user id for teacher/tutor/parent.
  */
 final class TeacherAuth
 {
@@ -27,7 +30,15 @@ final class TeacherAuth
         return $user;
     }
 
+    /**
+     * Owner user id for data ownership (legacy name teacher_id).
+     */
     public function currentTeacherId(): ?int
+    {
+        return $this->currentAccountId();
+    }
+
+    public function currentAccountId(): ?int
     {
         $user = $this->currentUser();
         if ($user === null) {
@@ -39,6 +50,19 @@ final class TeacherAuth
         }
 
         return (int) $user->ID;
+    }
+
+    public function currentAccountRole(?WP_User $user = null): ?string
+    {
+        $user = $user ?? $this->currentUser();
+        if ($user === null) {
+            return null;
+        }
+        if ($this->isSuperAdmin($user)) {
+            return null;
+        }
+
+        return Roles::accountRoleForUser($user);
     }
 
     public function canAccessDashboard(?WP_User $user = null): bool
@@ -79,6 +103,14 @@ final class TeacherAuth
     }
 
     /**
+     * LOE account roles never receive Super Admin caps.
+     */
+    public function isAccountUser(?WP_User $user = null): bool
+    {
+        return $this->currentAccountRole($user) !== null;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function mePayload(): array
@@ -91,11 +123,19 @@ final class TeacherAuth
         }
 
         $caps = array();
-        foreach (\LVT\OnlineExam\Permissions\Capabilities::all() as $cap) {
+        foreach (Capabilities::all() as $cap) {
             if (user_can($user, $cap)) {
                 $caps[] = $cap;
             }
         }
+
+        $accountRole = $this->isSuperAdmin($user) ? null : Roles::accountRoleForUser($user);
+        $profile = null;
+        if ($accountRole !== null) {
+            $profile = (new UserProfileService())->get((int) $user->ID);
+        }
+
+        $accountId = $this->canAccessDashboard($user) ? (int) $user->ID : null;
 
         return array(
             'authenticated' => true,
@@ -103,8 +143,12 @@ final class TeacherAuth
             'display_name' => $user->display_name,
             'email' => $user->user_email,
             'roles' => array_values($user->roles),
+            'account_role' => $accountRole,
+            'account_role_label' => $accountRole ? Roles::label($accountRole) : null,
             'is_super_admin' => $this->isSuperAdmin($user),
-            'teacher_id' => $this->canAccessDashboard($user) ? (int) $user->ID : null,
+            'teacher_id' => $accountId,
+            'account_id' => $accountId,
+            'profile' => $profile,
             'capabilities' => $caps,
         );
     }

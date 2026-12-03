@@ -6,10 +6,16 @@ if (!defined('ABSPATH')) {
 <div class="wrap loe-admin" data-loe-page="sa-registrations">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
-            <h1 class="h3 mb-1"><?php echo esc_html__('Đăng ký giáo viên', 'lvt-online-exam'); ?></h1>
-            <p class="text-muted mb-0"><?php echo esc_html__('Duyệt đăng ký từ Landing Page. Duyệt sẽ tạo tài khoản giáo viên (cần email).', 'lvt-online-exam'); ?></p>
+            <h1 class="h3 mb-1"><?php echo esc_html__('Đăng ký tài khoản', 'lvt-online-exam'); ?></h1>
+            <p class="text-muted mb-0"><?php echo esc_html__('Duyệt đăng ký Teacher / Tutor / Parent từ Landing Page.', 'lvt-online-exam'); ?></p>
         </div>
-        <form id="loe-reg-filter" class="d-flex gap-2">
+        <form id="loe-reg-filter" class="d-flex flex-wrap gap-2">
+            <select class="form-select form-select-sm" id="loe-reg-role" style="width:auto">
+                <option value=""><?php echo esc_html__('Tất cả vai trò', 'lvt-online-exam'); ?></option>
+                <option value="teacher"><?php echo esc_html__('Giáo viên', 'lvt-online-exam'); ?></option>
+                <option value="tutor"><?php echo esc_html__('Gia sư', 'lvt-online-exam'); ?></option>
+                <option value="parent"><?php echo esc_html__('Phụ huynh', 'lvt-online-exam'); ?></option>
+            </select>
             <select class="form-select form-select-sm" id="loe-reg-status" style="width:auto">
                 <option value=""><?php echo esc_html__('Tất cả', 'lvt-online-exam'); ?></option>
                 <option value="pending" selected><?php echo esc_html__('Chờ duyệt', 'lvt-online-exam'); ?></option>
@@ -26,16 +32,17 @@ if (!defined('ABSPATH')) {
                 <tr>
                     <th>#</th>
                     <th><?php echo esc_html__('Họ tên', 'lvt-online-exam'); ?></th>
+                    <th><?php echo esc_html__('Vai trò', 'lvt-online-exam'); ?></th>
                     <th><?php echo esc_html__('SĐT', 'lvt-online-exam'); ?></th>
                     <th>Email</th>
-                    <th><?php echo esc_html__('Nội dung', 'lvt-online-exam'); ?></th>
+                    <th><?php echo esc_html__('Hồ sơ', 'lvt-online-exam'); ?></th>
                     <th><?php echo esc_html__('Trạng thái', 'lvt-online-exam'); ?></th>
                     <th><?php echo esc_html__('Thời gian', 'lvt-online-exam'); ?></th>
                     <th class="text-end"><?php echo esc_html__('Thao tác', 'lvt-online-exam'); ?></th>
                 </tr>
             </thead>
             <tbody id="loe-reg-rows">
-                <tr><td colspan="8" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
+                <tr><td colspan="9" class="text-muted"><?php echo esc_html__('Đang tải…', 'lvt-online-exam'); ?></td></tr>
             </tbody>
         </table>
     </div>

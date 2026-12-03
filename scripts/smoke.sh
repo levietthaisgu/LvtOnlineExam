@@ -18,8 +18,8 @@ python3 - <<PY
 import json, pathlib
 data=json.loads(pathlib.Path("$tmp/health.json").read_text())
 assert data.get("ok") is True, data
-assert data.get("tables_total") == 20, data
-assert data.get("tables_ok") == 20, data
+assert data.get("tables_total") == 22, data
+assert data.get("tables_ok") == 22, data
 assert data.get("plugin") == "lvt-online-exam", data
 print("health ok", data["db_version"])
 PY

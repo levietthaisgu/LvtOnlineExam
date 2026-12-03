@@ -8,12 +8,13 @@ use LVT\OnlineExam\Auth\Roles;
 use LVT\OnlineExam\Auth\TeacherAuth;
 use LVT\OnlineExam\Database\Connection;
 use LVT\OnlineExam\Database\TableNames;
+use LVT\OnlineExam\Modules\Accounts\UserProfileService;
 use LVT\OnlineExam\Modules\Activity\ActivityLogService;
 use LVT\OnlineExam\Modules\SuperAdmin\TeacherAccountService;
 use WP_Error;
 
 /**
- * Public teacher registration leads awaiting SA approval.
+ * Public registration leads awaiting SA approval (teacher / tutor / parent).
  */
 final class RegistrationLeadService
 {
@@ -27,14 +28,18 @@ final class RegistrationLeadService
 
     private ActivityLogService $logs;
 
+    private UserProfileService $profiles;
+
     public function __construct(
         ?Connection $db = null,
         ?TeacherAuth $auth = null,
-        ?ActivityLogService $logs = null
+        ?ActivityLogService $logs = null,
+        ?UserProfileService $profiles = null
     ) {
         $this->db = $db ?? new Connection();
         $this->auth = $auth ?? new TeacherAuth();
         $this->logs = $logs ?? new ActivityLogService();
+        $this->profiles = $profiles ?? new UserProfileService();
     }
 
     /**
@@ -46,12 +51,16 @@ final class RegistrationLeadService
         $fullName = sanitize_text_field((string) ($input['full_name'] ?? ''));
         $phone = sanitize_text_field((string) ($input['phone'] ?? ''));
         $email = sanitize_email((string) ($input['email'] ?? ''));
+        $password = (string) ($input['password'] ?? '');
         $message = sanitize_textarea_field((string) ($input['message'] ?? ''));
         $honeypot = trim((string) ($input['company'] ?? ''));
+        $requestedRole = sanitize_key((string) ($input['requested_role'] ?? Roles::ACCOUNT_TEACHER));
 
         if ($honeypot !== '') {
-            // Silent success for bots.
             return array('ok' => true, 'id' => 0);
+        }
+        if (!Roles::isValidAccountRole($requestedRole)) {
+            return new WP_Error('loe_invalid', __('Vui lòng chọn vai trò hợp lệ.', 'lvt-online-exam'), array('status' => 400));
         }
         if ($fullName === '' || mb_strlen($fullName) < 2) {
             return new WP_Error('loe_invalid', __('Vui lòng nhập họ tên.', 'lvt-online-exam'), array('status' => 400));
@@ -59,16 +68,27 @@ final class RegistrationLeadService
         if ($phone === '' || !preg_match('/^[0-9+\-\s()]{8,20}$/', $phone)) {
             return new WP_Error('loe_invalid', __('Vui lòng nhập số điện thoại hợp lệ.', 'lvt-online-exam'), array('status' => 400));
         }
-        if ($email !== '' && !is_email($email)) {
-            return new WP_Error('loe_invalid', __('Email không hợp lệ.', 'lvt-online-exam'), array('status' => 400));
+        if ($email === '' || !is_email($email)) {
+            return new WP_Error('loe_invalid', __('Vui lòng nhập email hợp lệ.', 'lvt-online-exam'), array('status' => 400));
         }
+        if (email_exists($email)) {
+            return new WP_Error('loe_conflict', __('Email đã tồn tại trong hệ thống.', 'lvt-online-exam'), array('status' => 409));
+        }
+        if (strlen($password) < 8) {
+            return new WP_Error('loe_invalid', __('Mật khẩu cần ít nhất 8 ký tự.', 'lvt-online-exam'), array('status' => 400));
+        }
+
+        $profile = UserProfileService::sanitizeProfileFields($requestedRole, is_array($input['profile'] ?? null) ? $input['profile'] : $input);
 
         $now = gmdate('Y-m-d H:i:s');
         $id = $this->db->insert(TableNames::REGISTRATION_LEADS, array(
             'full_name' => $fullName,
             'phone' => $phone,
-            'email' => $email !== '' ? $email : null,
+            'email' => $email,
             'message' => $message !== '' ? $message : null,
+            'requested_role' => $requestedRole,
+            'password_hash' => wp_hash_password($password),
+            'profile_json' => $profile !== array() ? wp_json_encode($profile) : null,
             'status' => self::STATUS_PENDING,
             'ip_address' => $this->clientIp(),
             'created_at' => $now,
@@ -82,19 +102,20 @@ final class RegistrationLeadService
         $this->logs->record('landing.registration_submitted', null, array(
             'lead_id' => $id,
             'phone' => $phone,
+            'requested_role' => $requestedRole,
         ));
 
         return array(
             'ok' => true,
             'id' => $id,
-            'message' => __('Đã gửi đăng ký. Super Admin sẽ duyệt và liên hệ bạn.', 'lvt-online-exam'),
+            'message' => __('Đã gửi đăng ký. Super Admin sẽ duyệt và tạo tài khoản.', 'lvt-online-exam'),
         );
     }
 
     /**
      * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int}|WP_Error
      */
-    public function list(int $page = 1, int $perPage = 20, string $status = ''): array|WP_Error
+    public function list(int $page = 1, int $perPage = 20, string $status = '', string $role = ''): array|WP_Error
     {
         if (!$this->auth->isSuperAdmin()) {
             return new WP_Error('loe_forbidden', __('Super Admin only.', 'lvt-online-exam'), array('status' => 403));
@@ -106,6 +127,10 @@ final class RegistrationLeadService
         if ($status !== '' && in_array($status, array(self::STATUS_PENDING, self::STATUS_APPROVED, self::STATUS_REJECTED), true)) {
             $where[] = 'status = %s';
             $args[] = $status;
+        }
+        if ($role !== '' && Roles::isValidAccountRole($role)) {
+            $where[] = 'requested_role = %s';
+            $args[] = $role;
         }
         $whereSql = implode(' AND ', $where);
         $total = (int) $this->db->getVar("SELECT COUNT(*) FROM {$table} WHERE {$whereSql}", ...$args);
@@ -153,7 +178,7 @@ final class RegistrationLeadService
         if ($email === '' || !is_email($email)) {
             return new WP_Error(
                 'loe_invalid',
-                __('Cần email hợp lệ để tạo tài khoản giáo viên khi duyệt.', 'lvt-online-exam'),
+                __('Cần email hợp lệ để tạo tài khoản khi duyệt.', 'lvt-online-exam'),
                 array('status' => 400)
             );
         }
@@ -161,25 +186,41 @@ final class RegistrationLeadService
             return new WP_Error('loe_conflict', __('Email đã tồn tại trong hệ thống.', 'lvt-online-exam'), array('status' => 409));
         }
 
+        $accountRole = (string) ($lead['requested_role'] ?? Roles::ACCOUNT_TEACHER);
+        if (!Roles::isValidAccountRole($accountRole)) {
+            $accountRole = Roles::ACCOUNT_TEACHER;
+        }
+
+        $table = $this->db->table(TableNames::REGISTRATION_LEADS);
+        $hashRow = $this->db->getRow("SELECT password_hash FROM {$table} WHERE id = %d", $id);
+        $hash = $hashRow && $hashRow->password_hash !== null ? (string) $hashRow->password_hash : '';
+
         $login = $this->uniqueLoginFromEmail($email);
-        $password = wp_generate_password(14, true, true);
-        $userId = wp_create_user($login, $password, $email);
+        $tempPassword = wp_generate_password(14, true, true);
+        $userId = wp_create_user($login, $tempPassword, $email);
         if ($userId instanceof WP_Error) {
             return $userId;
         }
 
         $userId = (int) $userId;
-        $user = get_user_by('id', $userId);
-        if ($user) {
-            $user->set_role(Roles::TEACHER);
-            wp_update_user(array(
-                'ID' => $userId,
-                'display_name' => (string) $lead['full_name'],
-                'first_name' => (string) $lead['full_name'],
-            ));
+        Roles::assignAccountRole($userId, $accountRole);
+        wp_update_user(array(
+            'ID' => $userId,
+            'display_name' => (string) $lead['full_name'],
+            'first_name' => (string) $lead['full_name'],
+        ));
+
+        if ($hash !== '') {
+            global $wpdb;
+            $wpdb->update($wpdb->users, array('user_pass' => $hash), array('ID' => $userId));
+            clean_user_cache($userId);
         }
+
         update_user_meta($userId, TeacherAccountService::META_STATUS, TeacherAccountService::STATUS_ACTIVE);
         update_user_meta($userId, TeacherAccountService::META_PHONE, (string) $lead['phone']);
+
+        $profile = is_array($lead['profile'] ?? null) ? $lead['profile'] : array();
+        $this->profiles->upsert($userId, $accountRole, (string) $lead['phone'], null, $profile);
 
         $now = gmdate('Y-m-d H:i:s');
         $this->db->update(TableNames::REGISTRATION_LEADS, array(
@@ -188,15 +229,14 @@ final class RegistrationLeadService
             'reviewed_at' => $now,
             'review_note' => $note !== '' ? sanitize_text_field($note) : null,
             'created_user_id' => $userId,
+            'password_hash' => null,
             'updated_at' => $now,
         ), array('id' => $id));
-
-        // Best-effort password setup email.
-        retrieve_password($login);
 
         $this->logs->record('landing.registration_approved', null, array(
             'lead_id' => $id,
             'user_id' => $userId,
+            'account_role' => $accountRole,
         ));
 
         $updated = $this->find($id);
@@ -224,6 +264,7 @@ final class RegistrationLeadService
             'reviewed_by' => (int) get_current_user_id(),
             'reviewed_at' => $now,
             'review_note' => $note !== '' ? sanitize_text_field($note) : null,
+            'password_hash' => null,
             'updated_at' => $now,
         ), array('id' => $id));
 
@@ -252,12 +293,25 @@ final class RegistrationLeadService
      */
     private function toArray(object $row): array
     {
+        $profile = array();
+        if (!empty($row->profile_json)) {
+            $decoded = json_decode((string) $row->profile_json, true);
+            if (is_array($decoded)) {
+                $profile = $decoded;
+            }
+        }
+        $role = isset($row->requested_role) ? (string) $row->requested_role : Roles::ACCOUNT_TEACHER;
+
         return array(
             'id' => (int) $row->id,
             'full_name' => (string) $row->full_name,
             'phone' => (string) $row->phone,
             'email' => $row->email !== null ? (string) $row->email : '',
             'message' => $row->message !== null ? (string) $row->message : '',
+            'requested_role' => $role,
+            'requested_role_label' => Roles::label($role),
+            'profile' => $profile,
+            'has_password' => !empty($row->password_hash),
             'status' => (string) $row->status,
             'reviewed_by' => $row->reviewed_by !== null ? (int) $row->reviewed_by : null,
             'reviewed_at' => $row->reviewed_at !== null ? (string) $row->reviewed_at : null,
@@ -273,7 +327,7 @@ final class RegistrationLeadService
     {
         $base = sanitize_user((string) strstr($email, '@', true), true);
         if ($base === '') {
-            $base = 'teacher';
+            $base = 'user';
         }
         $login = $base;
         $i = 1;

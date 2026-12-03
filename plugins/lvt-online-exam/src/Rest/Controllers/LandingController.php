@@ -130,7 +130,8 @@ final class LandingController
         $result = $this->leads->list(
             (int) $request->get_param('page') ?: 1,
             (int) $request->get_param('per_page') ?: 20,
-            (string) ($request->get_param('status') ?? '')
+            (string) ($request->get_param('status') ?? ''),
+            (string) ($request->get_param('role') ?? '')
         );
         if ($result instanceof WP_Error) {
             return $result;

@@ -61,7 +61,8 @@ final class TeacherAccountService
         string $search = '',
         string $status = '',
         string $orderBy = 'registered',
-        string $order = 'DESC'
+        string $order = 'DESC',
+        string $accountRole = ''
     ): array|WP_Error {
         if (!$this->auth->isSuperAdmin()) {
             return new WP_Error('loe_forbidden', __('Super Admin only.', 'lvt-online-exam'), array('status' => 403));
@@ -69,8 +70,16 @@ final class TeacherAccountService
 
         $page = max(1, $page);
         $perPage = min(100, max(1, $perPage));
+        $roleIn = Roles::wpRoles();
+        if ($accountRole !== '' && Roles::isValidAccountRole($accountRole)) {
+            $wp = Roles::wpRoleForAccount($accountRole);
+            $roleIn = $wp ? array($wp) : $roleIn;
+        } else {
+            // Default SA list: account roles only (not WP administrators).
+            $roleIn = Roles::wpRoles();
+        }
         $args = array(
-            'role__in' => array(Roles::TEACHER, 'administrator'),
+            'role__in' => $roleIn,
             'number' => $perPage,
             'offset' => ($page - 1) * $perPage,
             'orderby' => 'registered',
@@ -210,11 +219,15 @@ final class TeacherAccountService
      */
     public function systemStats(): array
     {
-        $teachers = count(get_users(array('role' => Roles::TEACHER, 'fields' => 'ID')));
-        $admins = count(get_users(array('role' => 'administrator', 'fields' => 'ID')));
+        $byRole = array();
+        foreach (Roles::accountRoles() as $role) {
+            $wp = Roles::wpRoleForAccount($role);
+            $byRole[$role] = $wp ? count(get_users(array('role' => $wp, 'fields' => 'ID'))) : 0;
+        }
+        $accountsTotal = array_sum($byRole);
         $active = 0;
         $suspended = 0;
-        foreach (get_users(array('role__in' => array(Roles::TEACHER, 'administrator'), 'fields' => array('ID'))) as $u) {
+        foreach (get_users(array('role__in' => Roles::wpRoles(), 'fields' => array('ID'))) as $u) {
             $st = self::statusForUser((int) $u->ID);
             if ($st === self::STATUS_SUSPENDED || $st === self::STATUS_ARCHIVED) {
                 ++$suspended;
@@ -224,7 +237,9 @@ final class TeacherAccountService
         }
 
         return array(
-            'teachers_total' => $teachers + $admins,
+            'teachers_total' => $accountsTotal,
+            'accounts_total' => $accountsTotal,
+            'accounts_by_role' => $byRole,
             'teachers_active' => $active,
             'teachers_suspended' => $suspended,
             'questions_total' => $this->countTable(TableNames::QUESTIONS),
@@ -244,6 +259,8 @@ final class TeacherAccountService
     private function summary(WP_User $user): array
     {
         $id = (int) $user->ID;
+        $accountRole = Roles::accountRoleForUser($user);
+        $profile = (new \LVT\OnlineExam\Modules\Accounts\UserProfileService())->get($id);
 
         return array(
             'id' => $id,
@@ -254,6 +271,9 @@ final class TeacherAccountService
             'registered_at' => $user->user_registered,
             'status' => self::statusForUser($id),
             'roles' => array_values($user->roles),
+            'account_role' => $accountRole,
+            'account_role_label' => $accountRole ? Roles::label($accountRole) : null,
+            'profile' => $profile['profile'] ?? array(),
             'last_login' => get_user_meta($id, 'loe_last_login', true) ?: null,
             'stats' => array(
                 'classes' => $this->countOwned(TableNames::CLASSES, $id),

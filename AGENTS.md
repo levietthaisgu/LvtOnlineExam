@@ -61,10 +61,18 @@ Helpers trong `assets/admin/js/admin.js`: `loeStatusBadge`, `loeTypeBadge`, `loe
 
 Khi thêm trạng thái/loại mới: map tone trong helper, không hard-code badge xám.
 
+## Vai trò tài khoản (một role / user)
+
+- WP roles: `loe_teacher`, `loe_tutor`, `loe_parent` — mỗi user đúng một role.
+- `teacher_id` trên bảng nghiệp vụ = **owner user id** (tương thích ngược).
+- Role chỉ đổi qua Super Admin duyệt `role_change_requests` — không tin role từ client.
+- Chi tiết: [`docs/architecture/multi-role-accounts.md`](docs/architecture/multi-role-accounts.md).
+
 ## Ngôn ngữ UI Teacher
 
 - Giữ tên menu cha **LVT Online Exam**.
 - Submenu + title/H1 màn hình dùng tiếng Việt (Tổng quan, Lớp học, Học sinh, …).
+- Label menu có thể khác theo role (vd. Phụ huynh: Hồ sơ con / Nhóm học).
 
 ## Kiến trúc nhanh
 

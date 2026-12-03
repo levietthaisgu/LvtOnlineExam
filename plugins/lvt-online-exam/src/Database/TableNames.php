@@ -26,6 +26,8 @@ final class TableNames
     public const ACTIVITY_LOGS = 'activity_logs';
     public const IMPORT_LOGS = 'import_logs';
     public const REGISTRATION_LEADS = 'registration_leads';
+    public const USER_PROFILES = 'user_profiles';
+    public const ROLE_CHANGE_REQUESTS = 'role_change_requests';
     public const TEACHER_CONNECTION_REQUESTS = 'teacher_connection_requests';
     public const TEACHER_CONNECTIONS = 'teacher_connections';
     public const NOTIFICATIONS = 'notifications';
@@ -53,6 +55,8 @@ final class TableNames
             self::ACTIVITY_LOGS,
             self::IMPORT_LOGS,
             self::REGISTRATION_LEADS,
+            self::USER_PROFILES,
+            self::ROLE_CHANGE_REQUESTS,
             self::TEACHER_CONNECTION_REQUESTS,
             self::TEACHER_CONNECTIONS,
             self::NOTIFICATIONS,

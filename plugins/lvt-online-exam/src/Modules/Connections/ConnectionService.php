@@ -64,7 +64,7 @@ final class ConnectionService
         $perPage = min(48, max(1, $perPage));
 
         $args = array(
-            'role' => Roles::TEACHER,
+            'role__in' => Roles::wpRoles(),
             'number' => 200,
             'orderby' => 'registered',
             'order' => 'DESC',
@@ -80,15 +80,7 @@ final class ConnectionService
         $ids = array();
         foreach ($query->get_results() as $row) {
             $id = is_object($row) ? (int) $row->ID : (int) $row;
-            if ($id <= 0 || !TeacherAccountService::isUsable($id)) {
-                continue;
-            }
-            // Exclude administrators mistakenly sharing teacher role path — only pure teachers / teacher role.
-            $user = get_user_by('id', $id);
-            if (!$user instanceof WP_User || !in_array(Roles::TEACHER, (array) $user->roles, true)) {
-                continue;
-            }
-            if (user_can($user, 'manage_options') || user_can($user, \LVT\OnlineExam\Permissions\Capabilities::MANAGE_ALL)) {
+            if ($id <= 0 || !$this->isEligiblePeer($id)) {
                 continue;
             }
             $ids[] = $id;
@@ -189,8 +181,8 @@ final class ConnectionService
         if ($receiverId <= 0 || $receiverId === $me) {
             return new WP_Error('loe_invalid', __('Không thể kết nối với chính mình.', 'lvt-online-exam'), array('status' => 400));
         }
-        if (!$this->isEligibleTeacher($receiverId)) {
-            return new WP_Error('loe_not_found', __('Giáo viên không tồn tại hoặc không hoạt động.', 'lvt-online-exam'), array('status' => 404));
+        if (!$this->isEligiblePeer($receiverId)) {
+            return new WP_Error('loe_not_found', __('Tài khoản không tồn tại hoặc không hoạt động.', 'lvt-online-exam'), array('status' => 404));
         }
         if ($this->areConnected($me, $receiverId)) {
             return new WP_Error('loe_conflict', __('Hai giáo viên đã kết nối.', 'lvt-online-exam'), array('status' => 409));
@@ -304,7 +296,7 @@ final class ConnectionService
         }
 
         $sender = (int) $req['sender_teacher_id'];
-        if (!$this->isEligibleTeacher($sender)) {
+        if (!$this->isEligiblePeer($sender)) {
             return new WP_Error('loe_invalid', __('Người gửi không còn hoạt động.', 'lvt-online-exam'), array('status' => 400));
         }
 
@@ -577,23 +569,26 @@ final class ConnectionService
             return new WP_Error('loe_forbidden', __('Teacher authentication required.', 'lvt-online-exam'), array('status' => 401));
         }
         if ($this->auth->isSuperAdmin()) {
-            // SA uses separate menus; connections are teacher community only.
-            return new WP_Error('loe_forbidden', __('Chỉ giáo viên mới dùng Kết nối giáo viên.', 'lvt-online-exam'), array('status' => 403));
+            // SA uses separate menus; connections are for account roles only.
+            return new WP_Error('loe_forbidden', __('Chỉ tài khoản Giáo viên / Gia sư / Phụ huynh mới dùng Kết nối.', 'lvt-online-exam'), array('status' => 403));
         }
         if (!TeacherAccountService::isUsable($id)) {
             return new WP_Error('loe_forbidden', __('Tài khoản không hoạt động.', 'lvt-online-exam'), array('status' => 403));
+        }
+        if (!$this->isEligiblePeer($id)) {
+            return new WP_Error('loe_forbidden', __('Tài khoản không đủ điều kiện kết nối.', 'lvt-online-exam'), array('status' => 403));
         }
 
         return $id;
     }
 
-    private function isEligibleTeacher(int $userId): bool
+    private function isEligiblePeer(int $userId): bool
     {
         $user = get_user_by('id', $userId);
         if (!$user instanceof WP_User) {
             return false;
         }
-        if (!in_array(Roles::TEACHER, (array) $user->roles, true)) {
+        if (Roles::accountRoleForUser($user) === null) {
             return false;
         }
         if (user_can($user, 'manage_options') || user_can($user, \LVT\OnlineExam\Permissions\Capabilities::MANAGE_ALL)) {
@@ -686,12 +681,15 @@ final class ConnectionService
             return null;
         }
 
+        $accountRole = Roles::accountRoleForUser($user) ?? Roles::ACCOUNT_TEACHER;
+
         return array(
             'id' => $userId,
             'display_name' => $user->display_name !== '' ? $user->display_name : $user->user_login,
             'username' => $user->user_login,
             'avatar_url' => get_avatar_url($userId, array('size' => 128)),
-            'role_label' => __('Giáo viên', 'lvt-online-exam'),
+            'account_role' => $accountRole,
+            'role_label' => Roles::label($accountRole),
             'status' => TeacherAccountService::statusForUser($userId),
             'registered_at' => (string) $user->user_registered,
         );
