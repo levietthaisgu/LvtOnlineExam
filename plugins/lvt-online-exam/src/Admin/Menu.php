@@ -13,6 +13,7 @@ use LVT\OnlineExam\Admin\Controllers\AnalyticsPageController;
 use LVT\OnlineExam\Admin\Controllers\GradingPageController;
 use LVT\OnlineExam\Admin\Controllers\ImportExportPageController;
 use LVT\OnlineExam\Admin\Controllers\LibraryPageController;
+use LVT\OnlineExam\Admin\Controllers\ProfilePageController;
 use LVT\OnlineExam\Admin\Controllers\QuestionsPageController;
 use LVT\OnlineExam\Admin\Controllers\SubjectsPageController;
 use LVT\OnlineExam\Admin\Controllers\SuperAdminPageController;
@@ -252,6 +253,15 @@ final class Menu implements Registerable
             Capabilities::ACCESS_DASHBOARD,
             'lvt-online-exam-connections',
             array(new ConnectionsPageController(), 'render')
+        );
+
+        add_submenu_page(
+            'lvt-online-exam',
+            __('Hồ sơ cá nhân', 'lvt-online-exam'),
+            __('Hồ sơ cá nhân', 'lvt-online-exam'),
+            Capabilities::ACCESS_DASHBOARD,
+            'lvt-online-exam-profile',
+            array(new ProfilePageController(), 'render')
         );
     }
 }

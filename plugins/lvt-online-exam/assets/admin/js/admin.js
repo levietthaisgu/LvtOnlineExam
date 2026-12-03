@@ -3016,6 +3016,7 @@
     if (page === 'sa-registrations') initSaRegistrations(root);
     if (page === 'sa-role-changes') initSaRoleChanges(root);
     if (page === 'connections') initConnections(root);
+    if (page === 'profile') initProfile(root);
   });
 
   function initConnections(root) {
@@ -3437,13 +3438,23 @@
       var approve = e.target.closest('[data-approve]');
       var reject = e.target.closest('[data-reject]');
       if (approve) {
-        if (!window.confirm('Duyệt và tạo tài khoản theo vai trò đã chọn?')) return;
+        var row = approve.closest('tr');
+        var emailCell = row ? row.children[4] : null;
+        var existingEmail = emailCell ? String(emailCell.textContent || '').trim() : '';
+        if (existingEmail === '—' || existingEmail === '-') existingEmail = '';
+        var email = existingEmail;
+        if (!email) {
+          email = window.prompt('Lead chưa có email. Nhập email để tạo tài khoản:', '') || '';
+          email = email.trim();
+          if (!email) return;
+        }
+        if (!window.confirm('Duyệt và tạo tài khoản (SA tạo mật khẩu, gửi email đặt lại MK)?')) return;
         api('/sa/registrations/' + approve.getAttribute('data-approve') + '/approve', {
           method: 'POST',
-          body: JSON.stringify({})
+          body: JSON.stringify({ email: email })
         })
           .then(function () {
-            showAlert(alertEl, 'Đã duyệt đăng ký.', 'success');
+            showAlert(alertEl, 'Đã duyệt đăng ký và tạo mật khẩu.', 'success');
             load();
           })
           .catch(function (err) {
@@ -3465,6 +3476,110 @@
           });
       }
     });
+    load();
+  }
+
+  function initProfile(root) {
+    var form = root.querySelector('#loe-profile-form');
+    var alertEl = root.querySelector('#loe-alert');
+    var extra = root.querySelector('#loe-profile-extra');
+
+    function renderExtra(schema, profile) {
+      profile = profile || {};
+      schema = schema || [];
+      extra.innerHTML = schema
+        .map(function (field) {
+          var val = profile[field.key] != null ? String(profile[field.key]) : '';
+          if (field.type === 'teach_mode') {
+            return (
+              '<div class="mb-3"><label class="form-label" for="loe-pf-' +
+              esc(field.key) +
+              '">' +
+              esc(field.label) +
+              '</label><select class="form-select" id="loe-pf-' +
+              esc(field.key) +
+              '" data-profile-key="' +
+              esc(field.key) +
+              '"><option value="">— Chọn —</option><option value="online"' +
+              (val === 'online' ? ' selected' : '') +
+              '>Online</option><option value="offline"' +
+              (val === 'offline' ? ' selected' : '') +
+              '>Trực tiếp</option><option value="both"' +
+              (val === 'both' ? ' selected' : '') +
+              '>Cả hai</option></select></div>'
+            );
+          }
+          if (field.type === 'textarea') {
+            return (
+              '<div class="mb-3"><label class="form-label" for="loe-pf-' +
+              esc(field.key) +
+              '">' +
+              esc(field.label) +
+              '</label><textarea class="form-control" rows="3" id="loe-pf-' +
+              esc(field.key) +
+              '" data-profile-key="' +
+              esc(field.key) +
+              '" maxlength="2000">' +
+              esc(val) +
+              '</textarea></div>'
+            );
+          }
+          return (
+            '<div class="mb-3"><label class="form-label" for="loe-pf-' +
+            esc(field.key) +
+            '">' +
+            esc(field.label) +
+            '</label><input type="text" class="form-control" id="loe-pf-' +
+            esc(field.key) +
+            '" data-profile-key="' +
+            esc(field.key) +
+            '" maxlength="191" value="' +
+            esc(val) +
+            '" /></div>'
+          );
+        })
+        .join('');
+    }
+
+    function load() {
+      return api('/account/profile')
+        .then(function (data) {
+          root.querySelector('#loe-profile-name').value = data.display_name || '';
+          root.querySelector('#loe-profile-phone').value = data.phone || '';
+          root.querySelector('#loe-profile-email').value = data.email || '';
+          root.querySelector('#loe-profile-role').value = data.account_role_label || data.account_role || '';
+          renderExtra(data.field_schema || [], data.profile || {});
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var profile = {};
+      extra.querySelectorAll('[data-profile-key]').forEach(function (el) {
+        var key = el.getAttribute('data-profile-key');
+        var val = String(el.value || '').trim();
+        if (key && val) profile[key] = val;
+      });
+      api('/account/profile', {
+        method: 'POST',
+        body: JSON.stringify({
+          display_name: root.querySelector('#loe-profile-name').value.trim(),
+          phone: root.querySelector('#loe-profile-phone').value.trim(),
+          profile: profile
+        })
+      })
+        .then(function () {
+          showAlert(alertEl, 'Đã lưu hồ sơ.', 'success');
+          return load();
+        })
+        .catch(function (err) {
+          showAlert(alertEl, err.message, 'danger');
+        });
+    });
+
     load();
   }
 

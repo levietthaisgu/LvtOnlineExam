@@ -6,6 +6,7 @@ namespace LVT\OnlineExam\Rest\Controllers;
 
 use LVT\OnlineExam\Auth\TeacherAuth;
 use LVT\OnlineExam\Modules\Accounts\RoleChangeRequestService;
+use LVT\OnlineExam\Modules\Accounts\UserProfileService;
 use LVT\OnlineExam\Rest\Middleware\TeacherAuthMiddleware;
 use WP_Error;
 use WP_REST_Request;
@@ -19,14 +20,18 @@ final class MeController
 
     private RoleChangeRequestService $roleChanges;
 
+    private UserProfileService $profiles;
+
     public function __construct(
         ?TeacherAuth $auth = null,
         ?TeacherAuthMiddleware $middleware = null,
-        ?RoleChangeRequestService $roleChanges = null
+        ?RoleChangeRequestService $roleChanges = null,
+        ?UserProfileService $profiles = null
     ) {
         $this->auth = $auth ?? new TeacherAuth();
         $this->middleware = $middleware ?? new TeacherAuthMiddleware();
         $this->roleChanges = $roleChanges ?? new RoleChangeRequestService();
+        $this->profiles = $profiles ?? new UserProfileService();
     }
 
     public function register(): void
@@ -60,6 +65,19 @@ final class MeController
             array(
                 'methods' => 'POST',
                 'callback' => array($this, 'submitRoleChange'),
+                'permission_callback' => array($this->middleware, 'canAccess'),
+            ),
+        ));
+
+        register_rest_route('loe/v1', '/account/profile', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'getProfile'),
+                'permission_callback' => array($this->middleware, 'canAccess'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'saveProfile'),
                 'permission_callback' => array($this->middleware, 'canAccess'),
             ),
         ));
@@ -110,5 +128,23 @@ final class MeController
         );
 
         return $result instanceof WP_Error ? $result : new WP_REST_Response($result, 201);
+    }
+
+    public function getProfile(): WP_REST_Response|WP_Error
+    {
+        $result = $this->profiles->getMine();
+
+        return $result instanceof WP_Error ? $result : new WP_REST_Response($result, 200);
+    }
+
+    public function saveProfile(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $params = $request->get_json_params() ?: $request->get_params();
+        if (!is_array($params)) {
+            $params = array();
+        }
+        $result = $this->profiles->updateMine($params);
+
+        return $result instanceof WP_Error ? $result : new WP_REST_Response($result, 200);
     }
 }

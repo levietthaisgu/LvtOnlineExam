@@ -144,7 +144,8 @@ final class LandingController
     {
         $params = $request->get_json_params();
         $note = is_array($params) ? (string) ($params['note'] ?? '') : '';
-        $result = $this->leads->approve((int) $request->get_param('id'), $note);
+        $email = is_array($params) ? (string) ($params['email'] ?? '') : '';
+        $result = $this->leads->approve((int) $request->get_param('id'), $note, $email);
         if ($result instanceof WP_Error) {
             return $result;
         }

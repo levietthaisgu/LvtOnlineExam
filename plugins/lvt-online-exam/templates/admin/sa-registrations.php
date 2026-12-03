@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) {
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
             <h1 class="h3 mb-1"><?php echo esc_html__('Đăng ký tài khoản', 'lvt-online-exam'); ?></h1>
-            <p class="text-muted mb-0"><?php echo esc_html__('Duyệt đăng ký Teacher / Tutor / Parent từ Landing Page.', 'lvt-online-exam'); ?></p>
+            <p class="text-muted mb-0"><?php echo esc_html__('Duyệt đăng ký tối giản từ Landing. Khi duyệt, hệ thống tạo mật khẩu và gửi email đặt lại MK (cần email).', 'lvt-online-exam'); ?></p>
         </div>
         <form id="loe-reg-filter" class="d-flex flex-wrap gap-2">
             <select class="form-select form-select-sm" id="loe-reg-role" style="width:auto">
